@@ -4,7 +4,7 @@ A personal RSS, Atom, and JSON Feed reader built with Next.js, React, PostgreSQL
 
 ## Status
 
-Google sign-in and PostgreSQL integration have not yet been verified end to end against a running database and Google account. Do not deploy or use the app for personal data until sign-in, sign-out, the reader flow, and isolation between two accounts have been verified. Authentication remains limited to local development; the database can be local or any reachable PostgreSQL provider.
+Google sign-in and PostgreSQL integration have not yet been verified end to end against a running database and Google account. Do not connect automatic deployments or use the app for personal data until sign-in, sign-out, the reader flow, and isolation between two accounts have been verified. Authentication is enabled in local development and Vercel production when all required variables are present; Vercel preview deployments remain disabled. The database can be local or any reachable PostgreSQL provider.
 
 ## Local setup
 
@@ -25,6 +25,8 @@ Use Node.js 22.13 or newer and pnpm 12.21.0 (pinned by the `packageManager` fiel
    ```
 
 5. Open http://127.0.0.1:3000 and sign in with Google. Use that address consistently rather than switching between `localhost` and `127.0.0.1`.
+
+For Vercel production, set `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` in the **Production** environment only. Set `BETTER_AUTH_URL` to the production domain and add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI on the Google OAuth client. Authentication is disabled on Vercel Preview deployments so preview hosts do not share the production OAuth callback or credentials.
 
 `pnpm db:migrate` applies the reader schema transactionally and records migration markers so it can be retried. The database account must be allowed to create tables and schemas, create or grant the `authenticated` role, and run Better Auth's migration. Run `pnpm db:migrate` after pulling schema changes, then `pnpm db:migrate:auth` to create or update Better Auth's tables. Run `pnpm db:verify` to check connectivity and row isolation. Existing data created under the old `local-user` identity is not automatically transferred to a Google account. If a provider restricts role creation or grants, use its owner/admin connection for the initial migrations.
 

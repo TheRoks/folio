@@ -27,7 +27,11 @@ export async function loadReaderCollections(userId: string): Promise<ReaderColle
     feeds: ((feeds.data || []) as Data['feeds']).map((feed) => ({
       ...feed,
       title: decodeHtmlEntities(feed.title),
-      description: feed.description ? decodeHtmlEntities(feed.description) : feed.description,
+      ...(feed.description === undefined
+        ? {}
+        : {
+            description: feed.description ? decodeHtmlEntities(feed.description) : feed.description,
+          }),
     })),
     folders: (folders.data || []) as Data['folders'],
     boards: (boards.data || []) as Data['boards'],

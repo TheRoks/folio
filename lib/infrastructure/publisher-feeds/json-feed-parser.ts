@@ -42,7 +42,7 @@ function jsonFeedAuthors(value: unknown): string[] {
   return authors
     .map((author) => {
       if (typeof author === 'string') return normalizedText(author);
-      return isJsonObject(author) ? normalizedText(author.name) : '';
+      return isJsonObject(author) ? normalizedText(author['name']) : '';
     })
     .filter(Boolean);
 }
@@ -64,18 +64,18 @@ export function parseJsonFeed(json: string, url: string): PublisherFeed {
 
   if (
     !isJsonObject(parsed) ||
-    typeof parsed.version !== 'string' ||
-    !/^https?:\/\/jsonfeed\.org\/version\/1(?:\.1)?\/?$/i.test(parsed.version) ||
-    !Array.isArray(parsed.items)
+    typeof parsed['version'] !== 'string' ||
+    !/^https?:\/\/jsonfeed\.org\/version\/1(?:\.1)?\/?$/i.test(parsed['version']) ||
+    !Array.isArray(parsed['items'])
   )
     throw new Error('This URL did not return a valid JSON Feed.');
 
-  const feedAuthors = jsonFeedAuthors(parsed.authors ?? parsed.author);
-  const feedUrl = articleImageUrl(parsed.home_page_url, url) || url;
-  const items = parsed.items.slice(0, 500).flatMap((value) => {
+  const feedAuthors = jsonFeedAuthors(parsed['authors'] ?? parsed['author']);
+  const feedUrl = articleImageUrl(parsed['home_page_url'], url) || url;
+  const items = parsed['items'].slice(0, 500).flatMap((value) => {
     if (!isJsonObject(value)) return [];
 
-    const rawId = value.id;
+    const rawId = value['id'];
     const identity =
       typeof rawId === 'string' && rawId.trim()
         ? rawId
@@ -85,56 +85,57 @@ export function parseJsonFeed(json: string, url: string): PublisherFeed {
     if (!identity) return [];
 
     const link =
-      articleImageUrl(value.url, feedUrl) || articleImageUrl(value.external_url, feedUrl);
+      articleImageUrl(value['url'], feedUrl) || articleImageUrl(value['external_url'], feedUrl);
     const contentHtml =
-      typeof value.content_html === 'string'
-        ? value.content_html
-        : typeof value.content_text === 'string'
-          ? plainTextAsHtml(value.content_text)
-          : typeof value.summary === 'string'
-            ? plainTextAsHtml(value.summary)
+      typeof value['content_html'] === 'string'
+        ? value['content_html']
+        : typeof value['content_text'] === 'string'
+          ? plainTextAsHtml(value['content_text'])
+          : typeof value['summary'] === 'string'
+            ? plainTextAsHtml(value['summary'])
             : '';
     const content =
-      typeof value.content_text === 'string' && typeof value.content_html !== 'string'
-        ? normalizedText(value.content_text)
+      typeof value['content_text'] === 'string' && typeof value['content_html'] !== 'string'
+        ? normalizedText(value['content_text'])
         : plain(contentHtml);
-    const summary = normalizedText(value.summary) || content;
-    const title = normalizedText(value.title) || summary.slice(0, 160) || 'Untitled article';
-    const categories = Array.isArray(value.tags)
-      ? value.tags
+    const summary = normalizedText(value['summary']) || content;
+    const title = normalizedText(value['title']) || summary.slice(0, 160) || 'Untitled article';
+    const categories = Array.isArray(value['tags'])
+      ? value['tags']
           .map((tag) => normalizedText(tag))
           .filter(Boolean)
           .map((name) => ({ name, domain: null }))
       : [];
-    const authors = jsonFeedAuthors(value.authors ?? value.author);
-    const hasItemAuthors = value.authors !== undefined || value.author !== undefined;
+    const authors = jsonFeedAuthors(value['authors'] ?? value['author']);
+    const hasItemAuthors = value['authors'] !== undefined || value['author'] !== undefined;
     const author = [...new Set(hasItemAuthors ? authors : feedAuthors)].join(', ') || null;
-    const attachments = Array.isArray(value.attachments)
-      ? value.attachments.filter(isJsonObject)
+    const attachments = Array.isArray(value['attachments'])
+      ? value['attachments'].filter(isJsonObject)
       : [];
-    const enclosure = attachments.find((attachment) => articleImageUrl(attachment.url, feedUrl));
-    const enclosureUrl = articleImageUrl(enclosure?.url, feedUrl);
+    const enclosure = attachments.find((attachment) => articleImageUrl(attachment['url'], feedUrl));
+    const enclosureUrl = articleImageUrl(enclosure?.['url'], feedUrl);
     const enclosureType =
-      typeof enclosure?.mime_type === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(enclosure.mime_type)
-        ? enclosure.mime_type.toLowerCase()
+      typeof enclosure?.['mime_type'] === 'string' &&
+      /^[\w.+-]+\/[\w.+-]+$/.test(enclosure['mime_type'])
+        ? enclosure['mime_type'].toLowerCase()
         : null;
     const baseUrl = link || feedUrl;
     const attachmentImage = attachments
       .filter(
         (attachment) =>
-          typeof attachment.mime_type === 'string' &&
-          attachment.mime_type.toLowerCase().startsWith('image/'),
+          typeof attachment['mime_type'] === 'string' &&
+          attachment['mime_type'].toLowerCase().startsWith('image/'),
       )
-      .map((attachment) => articleImageUrl(attachment.url, baseUrl))
+      .map((attachment) => articleImageUrl(attachment['url'], baseUrl))
       .find(Boolean);
     const image =
-      articleImageUrl(value.image, baseUrl) ||
-      articleImageUrl(value.banner_image, baseUrl) ||
+      articleImageUrl(value['image'], baseUrl) ||
+      articleImageUrl(value['banner_image'], baseUrl) ||
       attachmentImage ||
       imageFromArticleHtml(contentHtml, baseUrl);
-    const publishedAt = parsedDate(value.date_published);
-    const modifiedAt = parsedDate(value.date_modified);
-    const enclosureLength = enclosure?.size_in_bytes;
+    const publishedAt = parsedDate(value['date_published']);
+    const modifiedAt = parsedDate(value['date_modified']);
+    const enclosureLength = enclosure?.['size_in_bytes'];
 
     return [
       {
@@ -166,19 +167,19 @@ export function parseJsonFeed(json: string, url: string): PublisherFeed {
   });
 
   return {
-    title: normalizedText(parsed.title) || new URL(url).hostname,
-    site_url: articleImageUrl(parsed.home_page_url, url),
-    description: normalizedText(parsed.description),
+    title: normalizedText(parsed['title']) || new URL(url).hostname,
+    site_url: articleImageUrl(parsed['home_page_url'], url),
+    description: normalizedText(parsed['description']),
     channel_metadata: JSON.stringify({
-      language: typeof parsed.language === 'string' ? parsed.language : null,
+      language: typeof parsed['language'] === 'string' ? parsed['language'] : null,
       copyright: null,
-      image: articleImageUrl(parsed.icon, feedUrl),
-      favicon: articleImageUrl(parsed.favicon, feedUrl),
+      image: articleImageUrl(parsed['icon'], feedUrl),
+      favicon: articleImageUrl(parsed['favicon'], feedUrl),
       ttl: null,
       skipHours: null,
       skipDays: null,
     }),
-    truncated: parsed.items.length > 500,
+    truncated: parsed['items'].length > 500,
     items,
   };
 }

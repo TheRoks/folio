@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { join } from 'node:path';
 import { postgresPool } from '@/lib/infrastructure/postgres/database';
+import { supportsAuthRuntime } from './runtime';
 
-// Authentication remains limited to local development until production auth
-// and deployment settings have been reviewed separately from the DB provider.
+// Keep local origin checks separate from the supported auth runtimes. Auth is
+// enabled locally and on Vercel production; Vercel preview deployments stay off.
 export const localMode = () => process.env.NODE_ENV === 'development';
 export const configured = () =>
   Boolean(
-    localMode() &&
+    supportsAuthRuntime(process.env.NODE_ENV, process.env['VERCEL_ENV']) &&
     process.env['DATABASE_URL'] &&
     process.env['BETTER_AUTH_URL'] &&
     process.env['BETTER_AUTH_SECRET'] &&
@@ -85,6 +86,6 @@ function createAuth() {
 let instance: ReturnType<typeof createAuth> | undefined;
 export function getAuth() {
   if (!configured())
-    throw new Error('Database and local Google authentication are not configured.');
+    throw new Error('Database and Google authentication are not configured for this runtime.');
   return (instance ??= createAuth());
 }
