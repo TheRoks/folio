@@ -58,9 +58,11 @@ export function ReaderTopbar({
           >
             {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
           </button>
-          <span className="sync-label" role="status">
-            {busy || pending ? 'Saving changes…' : 'Your personal reading space'}
-          </span>
+          {(busy || pending) && (
+            <span className="sync-label" role="status">
+              Saving changes…
+            </span>
+          )}
           <button
             className="icon-button"
             title="Add source"

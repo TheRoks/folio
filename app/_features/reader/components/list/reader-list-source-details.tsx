@@ -25,9 +25,6 @@ export function ReaderListSourceDetails({
   const formatDate = useReaderDateFormatter();
   return (
     <>
-      <div className="overline">
-        YOUR LIBRARY <span>✳</span>
-      </div>
       <div className="title-row">
         <div>
           <h1>{title}</h1>
