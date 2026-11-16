@@ -5,7 +5,7 @@ import type {
   ScheduledRefreshStore,
 } from '@/lib/application/refresh-due-sources';
 import type { PublisherFeed } from '@/lib/contracts/publisher-feed';
-import { persistFeedRefresh } from '../persistence/feed-refresh';
+import { persistFeedRefresh } from '../persistence/feed-refresh.ts';
 import { recordRefreshFailure } from '../refresh-failure-store.mjs';
 
 const lockDurationMs = 15 * 60 * 1000;

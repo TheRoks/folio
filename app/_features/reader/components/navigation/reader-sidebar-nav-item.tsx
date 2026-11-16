@@ -14,6 +14,7 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   markReadNav,
   onNavigate,
   onMarkRead,
+  menu,
 }: {
   target: ReaderView;
   label: string;
@@ -24,9 +25,10 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   markReadNav: boolean;
   onNavigate(target: ReaderView): void;
   onMarkRead(target: ReaderView): void;
+  menu?: ReactNode;
 }) {
   return (
-    <div className="nav-row">
+    <div className={`nav-row ${menu ? 'has-source-menu' : ''} ${unread ? 'has-unread' : ''}`}>
       <button
         className={`nav-item ${active ? 'active' : ''}`}
         aria-current={active ? 'page' : undefined}
@@ -52,6 +54,7 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
             {unread}
           </span>
         ))}
+      {menu}
     </div>
   );
 });

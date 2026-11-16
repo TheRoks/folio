@@ -22,6 +22,9 @@ export const ReaderSidebar = memo(function ReaderSidebar({
   onOpenFolder,
   onNavigate,
   onMarkRead,
+  onAction,
+  onRefreshFeed,
+  onUnfollowSource,
   onAddSource,
   onImportOpml,
   onOpenPreferences,
@@ -119,6 +122,9 @@ export const ReaderSidebar = memo(function ReaderSidebar({
             onOpenFolder={onOpenFolder}
             onNavigate={onNavigate}
             onMarkRead={onMarkRead}
+            onAction={onAction}
+            onRefreshFeed={onRefreshFeed}
+            onUnfollowSource={onUnfollowSource}
             onAddSource={onAddSource}
             onCreate={onCreate}
           />

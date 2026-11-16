@@ -1,6 +1,6 @@
 import type { PublisherFeed } from '../contracts/publisher-feed';
 import type { RefreshSubscriptionDependencies } from './feed-ingestion';
-import { refreshSubscription } from './feed-ingestion';
+import { refreshSubscription } from './feed-ingestion.ts';
 
 export type RefreshScope = { type: 'all' } | { type: 'feed' | 'folder'; id: string };
 
