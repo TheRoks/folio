@@ -2,10 +2,11 @@
 
 import { memo, useMemo, useState } from 'react';
 import { ChevronDown, Folder, FolderPlus, Plus, Search, X } from 'lucide-react';
-import type { ReaderView, SubscriptionSummary } from '@/lib/contracts/reader';
+import type { Data, ReaderView, SubscriptionSummary } from '@/lib/contracts/reader';
 import type { ReaderSidebarProps } from './reader-sidebar-types';
 import { ReaderSidebarNavItem } from './reader-sidebar-nav-item';
 import { ReaderSidebarFeedIcon } from './reader-sidebar-feed-icon';
+import { ReaderSidebarFeedMenu } from './reader-sidebar-feed-menu';
 
 type CollectionProps = Pick<
   ReaderSidebarProps,
@@ -19,6 +20,9 @@ type CollectionProps = Pick<
   | 'onOpenFolder'
   | 'onNavigate'
   | 'onMarkRead'
+  | 'onAction'
+  | 'onRefreshFeed'
+  | 'onUnfollowSource'
   | 'onAddSource'
   | 'onCreate'
 >;
@@ -34,6 +38,9 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
   onOpenFolder,
   onNavigate,
   onMarkRead,
+  onAction,
+  onRefreshFeed,
+  onUnfollowSource,
   onAddSource,
   onCreate,
 }: CollectionProps) {
@@ -177,10 +184,14 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
                       feed={feed}
                       view={view}
                       unread={countFor(feed)}
+                      folders={folders}
                       busy={busy}
                       markReadNav={preferences.markReadNav}
                       onNavigate={onNavigate}
                       onMarkRead={onMarkRead}
+                      onAction={onAction}
+                      onRefreshFeed={onRefreshFeed}
+                      onUnfollowSource={onUnfollowSource}
                     />
                   </div>
                 ))
@@ -206,10 +217,14 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
             feed={feed}
             view={view}
             unread={countFor(feed)}
+            folders={folders}
             busy={busy}
             markReadNav={preferences.markReadNav}
             onNavigate={onNavigate}
             onMarkRead={onMarkRead}
+            onAction={onAction}
+            onRefreshFeed={onRefreshFeed}
+            onUnfollowSource={onUnfollowSource}
           />
         </div>
       ))}
@@ -253,18 +268,26 @@ const FeedNavItem = memo(function FeedNavItem({
   feed,
   view,
   unread,
+  folders,
   busy,
   markReadNav,
   onNavigate,
   onMarkRead,
+  onAction,
+  onRefreshFeed,
+  onUnfollowSource,
 }: {
   feed: SubscriptionSummary;
   view: ReaderView;
   unread: number;
+  folders: Data['folders'];
   busy: boolean;
   markReadNav: boolean;
   onNavigate(view: ReaderView): void;
   onMarkRead(view: ReaderView): void;
+  onAction(action: object): Promise<boolean>;
+  onRefreshFeed(feed: SubscriptionSummary): void;
+  onUnfollowSource(feedId: string): Promise<boolean>;
 }) {
   return (
     <ReaderSidebarNavItem
@@ -282,6 +305,17 @@ const FeedNavItem = memo(function FeedNavItem({
       markReadNav={markReadNav}
       onNavigate={onNavigate}
       onMarkRead={onMarkRead}
+      menu={
+        <ReaderSidebarFeedMenu
+          feed={feed}
+          folders={folders}
+          unread={unread}
+          busy={busy}
+          onAction={onAction}
+          onRefresh={onRefreshFeed}
+          onUnfollow={onUnfollowSource}
+        />
+      }
     />
   );
 });

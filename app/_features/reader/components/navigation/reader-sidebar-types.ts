@@ -17,6 +17,9 @@ export type ReaderSidebarProps = {
   onOpenFolder(id: string): void;
   onNavigate(view: ReaderView): void;
   onMarkRead(view: ReaderView): void;
+  onAction(action: object): Promise<boolean>;
+  onRefreshFeed(feed: Data['feeds'][number]): void;
+  onUnfollowSource(feedId: string): Promise<boolean>;
   onAddSource(): void;
   onImportOpml(): void;
   onOpenPreferences(): void;

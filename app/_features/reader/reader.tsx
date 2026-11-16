@@ -307,6 +307,14 @@ export default function Reader({
   );
   const createBoard = useCallback(() => promptCreate('Board'), [promptCreate]);
   const markSidebarRead = useCallback((target: ReaderView) => void markScope(target), [markScope]);
+  const unfollowSource = useCallback(
+    async (feedId: string) => {
+      const ok = await performAction({ action: 'deleteFeed', id: feedId });
+      if (ok && view.type === 'feed' && view.id === feedId) navigate({ type: 'all' });
+      return ok;
+    },
+    [navigate, performAction, view],
+  );
   const addSource = useCallback((url: string) => callAction('/api/feeds', { url }), [callAction]);
   const onSourceAdded = useCallback(() => navigate({ type: 'all' }), [navigate]);
   const openAddSource = useCallback(() => setAddOpen(true), []);
@@ -380,6 +388,9 @@ export default function Reader({
           onOpenFolder={openFolder}
           onNavigate={navigate}
           onMarkRead={markSidebarRead}
+          onAction={performAction}
+          onRefreshFeed={readerActions.refreshFeed}
+          onUnfollowSource={unfollowSource}
           onAddSource={openAddSource}
           onImportOpml={openOpmlImport}
           onOpenPreferences={openPreferences}
