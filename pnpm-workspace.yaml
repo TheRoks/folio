@@ -1,0 +1,17 @@
+packages: []
+
+# Delay installing newly published dependencies by one day and reject trust downgrades.
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+# This existing pin's integrity matches npm's registry metadata.
+trustPolicyExclude:
+  - undici-types@6.21.0
+
+# Fail early when a dependency's declared runtime does not match this project.
+engineStrict: true
+
+# Require install scripts to be explicitly reviewed before pnpm runs them.
+strictDepBuilds: true
+
+# Avoid silently modifying dependency ranges through pnpm add.
+saveExact: true

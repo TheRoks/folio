@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create local database configuration
+        run: |
+          cat > .env.postgres.local <<'EOF'
+          POSTGRES_DB=feeds
+          POSTGRES_USER=feeds
+          POSTGRES_PASSWORD=ci-only-password
+          EOF
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait postgres
+
+      - name: Configure application database URL
+        run: |
+          cat > .env.local <<'EOF'
+          DATABASE_URL=postgresql://feeds:ci-only-password@127.0.0.1:55432/feeds
+          EOF
+
+      - name: Apply reader schema
+        run: ./scripts/migrate-local-db.sh
+
+      - name: Run format, lint, type, and unit checks
+        run: pnpm check
+
+      - name: Run PostgreSQL integration and isolation checks
+        run: pnpm test:integration
+
+      - name: Build production bundle
+        run: pnpm build
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down -v

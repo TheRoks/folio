@@ -1,0 +1,8 @@
+node_modules
+.next
+.env.local
+*.tsbuildinfo
+
+.local/
+
+.env.postgres.local

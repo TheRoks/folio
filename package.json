@@ -1,0 +1,53 @@
+{
+  "name": "feeds-reader",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "dev:local": "FEEDS_LOCAL_MODE=1 next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node scripts/migrate-db.mjs",
+    "db:migrate:auth": "node scripts/migrate-auth.mjs",
+    "db:verify": "node scripts/verify-db.mjs",
+    "typecheck": "next typegen && tsc --noEmit -p tsconfig.typecheck.json",
+    "lint": "eslint . --max-warnings 0",
+    "test:opml": "node --experimental-strip-types --test tests/opml.test.mjs tests/opml-import.test.mjs tests/local-origin.test.mjs tests/proxy-origin.test.mjs",
+    "test:content": "node --experimental-strip-types --test tests/rich-content.test.mjs tests/feed-download.test.mjs tests/feed-html-refresh.test.mjs tests/article-overlay.test.mjs tests/article-queries.test.mjs tests/time-zone.test.mjs",
+    "refresh:worker": "node --experimental-strip-types scripts/refresh-worker.mjs",
+    "test:integration": "node --experimental-strip-types --test tests/rss-database.integration.test.mjs tests/mark-read.integration.test.mjs",
+    "test:worker": "node --experimental-strip-types --test tests/refresh-worker.test.mjs tests/refresh-all.test.mjs tests/refresh-status.test.mjs",
+    "test": "pnpm test:content && pnpm test:opml && pnpm test:worker",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "better-auth": "1.7.23",
+    "ipaddr.js": "^2.2.0",
+    "lucide-react": "^0.468.0",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rss-parser": "^3.13.0",
+    "sanitize-html": "^2.18.2",
+    "sax": "1.6.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.4.6",
+    "typescript": "^5.0.0",
+    "prettier": "3.10.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
