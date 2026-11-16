@@ -19,7 +19,9 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const moduleHolder = { exports: {} };
 const dependencies = {
-  '@/lib/infrastructure/auth/user-database': { userDatabase: async () => (user ? { user: { id: user } } : null) },
+  '@/lib/infrastructure/auth/user-database': {
+    userDatabase: async () => (user ? { user: { id: user } } : null),
+  },
   '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
 };
 vm.runInThisContext(`(function(require,module,exports){${compiled}\n})`)(

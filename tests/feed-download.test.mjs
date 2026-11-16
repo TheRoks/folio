@@ -202,7 +202,9 @@ test('finds media thumbnails, image enclosures, and images in article HTML', asy
   );
 });
 test('ignores unsafe and tracking-sized images when extracting from stored article HTML', () => {
-  const { imageFromArticleHtml } = require('../lib/infrastructure/publisher-feeds/article-image.ts');
+  const {
+    imageFromArticleHtml,
+  } = require('../lib/infrastructure/publisher-feeds/article-image.ts');
   assert.equal(
     imageFromArticleHtml(
       '<script><img src="https://example.com/wrong.jpg"></script><img src="javascript:alert(1)"><img width="1" src="https://example.com/pixel"><img data-src="/photo.jpg">',

@@ -69,7 +69,9 @@ const route = load('../app/api/feeds/route.ts', {
 });
 const listRoute = load('../app/api/articles/route.ts', {
   '@/lib/infrastructure/publisher-feeds/article-image': imageUtils,
-  '@/lib/infrastructure/auth/user-database': { userDatabase: async () => ({ user: { id: owner } }) },
+  '@/lib/infrastructure/auth/user-database': {
+    userDatabase: async () => ({ user: { id: owner } }),
+  },
   '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
 });
 let preferencesUser = owner;

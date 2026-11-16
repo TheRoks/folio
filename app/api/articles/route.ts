@@ -38,7 +38,9 @@ export async function GET(request: Request) {
       ...(since ? { since } : {}),
       ...(cursor ? { cursor } : {}),
     };
-    return Response.json(await getArticleList(context.user.id, filters, postgresPool()), { headers });
+    return Response.json(await getArticleList(context.user.id, filters, postgresPool()), {
+      headers,
+    });
   } catch {
     return Response.json({ error: 'Could not load articles.' }, { status: 500, headers });
   }

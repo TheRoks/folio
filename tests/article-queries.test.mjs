@@ -68,7 +68,9 @@ function fixture(authenticated = true) {
       }
     },
   };
-  const selection = load('../lib/infrastructure/postgres/queries/article-selection.ts', { 'server-only': {} });
+  const selection = load('../lib/infrastructure/postgres/queries/article-selection.ts', {
+    'server-only': {},
+  });
   const articles = load('../lib/infrastructure/postgres/queries/articles.ts', {
     'server-only': {},
     '@/lib/infrastructure/publisher-feeds/article-image': require('../lib/infrastructure/publisher-feeds/article-image.ts'),
@@ -77,7 +79,9 @@ function fixture(authenticated = true) {
     '@/lib/infrastructure/postgres/transaction': transaction,
   });
   const route = load('../app/api/articles/route.ts', {
-    '@/lib/infrastructure/auth/user-database': { userDatabase: async () => (authenticated ? { user: { id: 'user-one' } } : null) },
+    '@/lib/infrastructure/auth/user-database': {
+      userDatabase: async () => (authenticated ? { user: { id: 'user-one' } } : null),
+    },
     '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
     '@/lib/infrastructure/postgres/queries/articles': articles,
   });
@@ -148,9 +152,13 @@ test('article body is fetched for the signed-in user and sanitized before return
     },
   };
   const route = load('../app/api/articles/[id]/route.ts', {
-    '@/lib/infrastructure/auth/user-database': { userDatabase: async () => ({ user: { id: 'user-one' }, db }) },
+    '@/lib/infrastructure/auth/user-database': {
+      userDatabase: async () => ({ user: { id: 'user-one' }, db }),
+    },
     '@/lib/infrastructure/content/html-entities': require('../lib/infrastructure/content/html-entities.ts'),
-    '@/lib/infrastructure/content/rich-content': { sanitizeArticleHtml: (html, base) => `${base}:${html}` },
+    '@/lib/infrastructure/content/rich-content': {
+      sanitizeArticleHtml: (html, base) => `${base}:${html}`,
+    },
   });
   const response = await route.GET(new Request('http://localhost'), {
     params: Promise.resolve({ id: articleId }),

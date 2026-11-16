@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-const source = readFileSync(new URL('../lib/infrastructure/postgres/database.ts', import.meta.url), 'utf8');
+const source = readFileSync(
+  new URL('../lib/infrastructure/postgres/database.ts', import.meta.url),
+  'utf8',
+);
 const compiled = ts.transpileModule(source, {
   compilerOptions: {
     module: ts.ModuleKind.CommonJS,
