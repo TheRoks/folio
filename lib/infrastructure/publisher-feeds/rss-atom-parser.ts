@@ -36,6 +36,24 @@ function safeUrl(value?: unknown) {
   }
 }
 
+/** Uses an explicit ISO date in a dated blog slug when the feed omits its date. */
+function dateFromDatedBlogUrl(value: string | null) {
+  if (!value) return null;
+  try {
+    const match = new URL(value).pathname.match(/\/blog\/(\d{4}-\d{2}-\d{2})-[^/]+\/?$/);
+    const date = match?.[1];
+    if (!date) return null;
+
+    // Noon UTC keeps the date stable in the reader's common time zones.
+    const timestamp = new Date(`${date}T12:00:00.000Z`);
+    return !Number.isNaN(timestamp.getTime()) && timestamp.toISOString().slice(0, 10) === date
+      ? timestamp.toISOString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** BOM takes precedence, followed by XML declaration, HTTP charset and UTF-8. */
 export function decodeFeed(body: Buffer, contentType = '') {
   let encoding: string | undefined;
@@ -157,8 +175,9 @@ export async function parseFeed(xml: string, url: string): Promise<PublisherFeed
           : null;
       const date = item.isoDate || item.pubDate;
       const parsedDate = date ? new Date(date) : null;
-      const publisherDate =
+      const feedPublisherDate =
         parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : null;
+      const publisherDate = feedPublisherDate || dateFromDatedBlogUrl(link);
       return {
         external_id: createHash('sha256').update(identity).digest('hex'),
         title: plain(item.title) || 'Untitled article',
