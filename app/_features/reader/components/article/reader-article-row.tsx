@@ -61,7 +61,7 @@ export const ReaderArticleRow = memo(function ReaderArticleRow({
             <span aria-hidden="true">·</span>
             <time dateTime={article.published_at}>
               {article.publisher_published_at === null ? 'Added ' : ''}
-              {formatDate(article.published_at)}
+              {formatDate(article.published_at, { includeYear: true })}
             </time>
             {!article.is_read && <span className="unread-label">Unread</span>}
           </div>
