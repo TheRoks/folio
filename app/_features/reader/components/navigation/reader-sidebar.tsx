@@ -15,6 +15,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
   setMobileNav,
   view,
   listing,
+  listingKey,
   preferences,
   busy,
   expandedFolders,
@@ -106,6 +107,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
           <ReaderSidebarPrimaryNav
             view={view}
             listing={listing}
+            listingKey={listingKey}
             busy={busy}
             markReadNav={preferences.markReadNav}
             onNavigate={onNavigate}

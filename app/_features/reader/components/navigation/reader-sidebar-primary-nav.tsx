@@ -9,6 +9,7 @@ import { ReaderSidebarNavItem } from './reader-sidebar-nav-item';
 export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
   view,
   listing,
+  listingKey,
   busy,
   markReadNav,
   onNavigate,
@@ -16,12 +17,15 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
 }: {
   view: ReaderView;
   listing: ListingState | null;
+  listingKey: string;
   busy: boolean;
   markReadNav: boolean;
   onNavigate(view: ReaderView): void;
   onMarkRead(view: ReaderView): void;
 }) {
   const totalUnread = listing?.counts.reduce((total, item) => total + item.count, 0) ?? 0;
+  const todayCount =
+    view.type === 'today' && listing?.key === listingKey ? listing.total : undefined;
 
   return (
     <>
@@ -30,6 +34,7 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
         target={{ type: 'today' }}
         label="Today"
         icon={<Inbox size={17} />}
+        count={todayCount}
         active={view.type === 'today'}
         busy={busy}
         markReadNav={markReadNav}

@@ -10,6 +10,7 @@ export type ReaderSidebarProps = {
   setMobileNav(value: boolean): void;
   view: ReaderView;
   listing: ListingState | null;
+  listingKey: string;
   preferences: Pick<Preferences, 'hideEmptyFeeds' | 'hideEmptyBoards' | 'markReadNav'>;
   busy: boolean;
   expandedFolders: Set<string>;

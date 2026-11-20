@@ -381,6 +381,7 @@ export default function Reader({
           setMobileNav={setMobileNav}
           view={view}
           listing={listingState.listing}
+          listingKey={listingState.key}
           preferences={sidebarPreferences}
           busy={readerActions.busy}
           expandedFolders={expandedFolders}

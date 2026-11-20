@@ -9,6 +9,7 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   label,
   icon,
   unread,
+  count,
   active,
   busy,
   markReadNav,
@@ -20,6 +21,7 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   label: string;
   icon: ReactNode;
   unread?: number;
+  count?: number;
   active: boolean;
   busy: boolean;
   markReadNav: boolean;
@@ -27,8 +29,16 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   onMarkRead(target: ReaderView): void;
   menu?: ReactNode;
 }) {
+  const badgeCount = count ?? unread;
+  const badgeLabel =
+    count !== undefined
+      ? `${count} ${count === 1 ? 'article' : 'articles'}`
+      : `${unread ?? 0} unread`;
+  const canMarkRead =
+    unread !== undefined && markReadNav && (target.type === 'feed' || target.type === 'all');
+
   return (
-    <div className={`nav-row ${menu ? 'has-source-menu' : ''} ${unread ? 'has-unread' : ''}`}>
+    <div className={`nav-row ${menu ? 'has-source-menu' : ''} ${badgeCount ? 'has-unread' : ''}`}>
       <button
         className={`nav-item ${active ? 'active' : ''}`}
         aria-current={active ? 'page' : undefined}
@@ -37,21 +47,22 @@ export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
         {icon}
         <span>{label}</span>
       </button>
-      {!!unread &&
-        (markReadNav && (target.type === 'feed' || target.type === 'all') ? (
+      {badgeCount !== undefined &&
+        (count !== undefined || badgeCount > 0) &&
+        (canMarkRead ? (
           <button
             className="nav-unread-count"
             type="button"
             disabled={busy}
-            aria-label={`Mark ${label} as read, ${unread} unread`}
+            aria-label={`Mark ${label} as read, ${badgeCount} unread`}
             title={`Mark ${label} as read`}
             onClick={() => onMarkRead(target)}
           >
-            {unread}
+            {badgeCount}
           </button>
         ) : (
-          <span className="nav-unread-count nav-unread-static" aria-label={`${unread} unread`}>
-            {unread}
+          <span className="nav-unread-count nav-unread-static" aria-label={badgeLabel}>
+            {badgeCount}
           </span>
         ))}
       {menu}
