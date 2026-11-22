@@ -73,8 +73,21 @@ export function createPostgresReaderActionStore(
         await db.from('feeds').update({ folder_id: folderId }).eq('id', id).eq('user_id', userId),
       );
     },
+    async moveFeeds(ids, folderId) {
+      await assert(
+        await db.from('feeds').update({ folder_id: folderId }).in('id', ids).eq('user_id', userId),
+      );
+    },
+    async renameFeed(id, name) {
+      await assert(
+        await db.from('feeds').update({ custom_title: name }).eq('id', id).eq('user_id', userId),
+      );
+    },
     async deleteFeed(id) {
       await assert(await db.from('feeds').delete().eq('id', id).eq('user_id', userId));
+    },
+    async deleteFeeds(ids) {
+      await assert(await db.from('feeds').delete().in('id', ids).eq('user_id', userId));
     },
     async setBoardArticle(boardId, articleId, add) {
       const result = add

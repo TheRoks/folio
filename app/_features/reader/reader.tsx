@@ -24,6 +24,7 @@ import { ReaderListPanel } from './components/list/reader-list-panel';
 import { ReaderTopbar } from './components/shell/reader-topbar';
 import { ReaderArticleOverlay } from './components/article/reader-article-overlay';
 import { ReaderDialogLayer } from './components/dialogs/reader-dialog-layer';
+import { ReaderSourceOrganizer } from './components/organize/reader-source-organizer';
 
 type ReaderProps = {
   initial: Data;
@@ -61,6 +62,7 @@ export default function Reader({
   const [opmlOpen, setOpmlOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [organizerOpen, setOrganizerOpen] = useState(false);
   const [preferencesTab, setPreferencesTab] = useState<'general' | 'appearance' | 'read'>(
     'general',
   );
@@ -319,6 +321,11 @@ export default function Reader({
   const openPreferences = useCallback(() => setPreferencesOpen(true), []);
   const closePreferences = useCallback(() => setPreferencesOpen(false), []);
   const closeArticle = useCallback(() => setSelected(null), []);
+  const openOrganizer = useCallback(() => {
+    setSelected(null);
+    setMobileNav(false);
+    setOrganizerOpen(true);
+  }, []);
   const sidebarPreferences = useMemo(
     () => ({
       hideEmptyFeeds: preferences.hideEmptyFeeds,
@@ -392,10 +399,11 @@ export default function Reader({
           onImportOpml={openOpmlImport}
           onOpenPreferences={openPreferences}
           onCreate={promptCreate}
+          onOpenOrganizer={openOrganizer}
         />
         <main className="main">
           <ReaderTopbar
-            title={title}
+            title={organizerOpen ? 'Organize sources' : title}
             theme={theme}
             busy={readerActions.busy}
             pending={pending}
@@ -412,45 +420,56 @@ export default function Reader({
             onClearError={readerActions.clearError}
             onDismissNotice={() => readerActions.setNotice('')}
           />
-          <ReaderListPanel
-            initial={initial}
-            view={view}
-            title={title}
-            preferences={preferences}
-            preferencesOpen={preferencesOpen}
-            processingSources={processingRelevantSources}
-            articleLayout={articleLayout}
-            onChangeLayout={changeLayout}
-            busy={readerActions.busy}
-            refreshingFeed={readerActions.refreshingFeed}
-            refreshFeed={readerActions.refreshFeed}
-            action={readerActions.action}
-            navigate={navigate}
-            markScope={readerActions.markScope}
-            query={query}
-            setQuery={setQuery}
-            category={category}
-            setCategory={setCategory}
-            status={status}
-            setStatus={setStatus}
-            sort={sort}
-            setSort={setSort}
-            listing={listingState.listing}
-            listKey={listingState.key}
-            filtered={listingState.filtered}
-            listError={listingState.error}
-            loadingMore={listingState.loadingMore}
-            loadMore={listingState.loadMore}
-            setListing={listingState.setListing}
-            setError={readerActions.setError}
-            selected={selected}
-            pendingArticleFields={readerActions.pendingArticleFields}
-            autoReadSeen={readerActions.autoReadSeen}
-            onOpen={openArticle}
-            onCreateBoard={createBoard}
-            onAddSource={openAddSource}
-            onMarkLoaded={readerActions.markLoaded}
-          />
+          {organizerOpen ? (
+            <ReaderSourceOrganizer
+              feeds={initial.feeds}
+              folders={initial.folders}
+              busy={readerActions.busy}
+              onAction={performAction}
+              onAddSource={openAddSource}
+              onClose={() => setOrganizerOpen(false)}
+            />
+          ) : (
+            <ReaderListPanel
+              initial={initial}
+              view={view}
+              title={title}
+              preferences={preferences}
+              preferencesOpen={preferencesOpen}
+              processingSources={processingRelevantSources}
+              articleLayout={articleLayout}
+              onChangeLayout={changeLayout}
+              busy={readerActions.busy}
+              refreshingFeed={readerActions.refreshingFeed}
+              refreshFeed={readerActions.refreshFeed}
+              action={readerActions.action}
+              navigate={navigate}
+              markScope={readerActions.markScope}
+              query={query}
+              setQuery={setQuery}
+              category={category}
+              setCategory={setCategory}
+              status={status}
+              setStatus={setStatus}
+              sort={sort}
+              setSort={setSort}
+              listing={listingState.listing}
+              listKey={listingState.key}
+              filtered={listingState.filtered}
+              listError={listingState.error}
+              loadingMore={listingState.loadingMore}
+              loadMore={listingState.loadMore}
+              setListing={listingState.setListing}
+              setError={readerActions.setError}
+              selected={selected}
+              pendingArticleFields={readerActions.pendingArticleFields}
+              autoReadSeen={readerActions.autoReadSeen}
+              onOpen={openArticle}
+              onCreateBoard={createBoard}
+              onAddSource={openAddSource}
+              onMarkLoaded={readerActions.markLoaded}
+            />
+          )}
         </main>
         {article && (
           <ReaderArticleOverlay

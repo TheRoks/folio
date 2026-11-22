@@ -24,4 +24,5 @@ export type ReaderSidebarProps = {
   onImportOpml(): void;
   onOpenPreferences(): void;
   onCreate(kind: 'Folder' | 'Board'): void;
+  onOpenOrganizer(): void;
 };
