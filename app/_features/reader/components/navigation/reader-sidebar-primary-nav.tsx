@@ -30,6 +30,7 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
         target={{ type: 'today' }}
         label="Today"
         icon={<Inbox size={17} />}
+        unread={listing?.todayUnreadTotal ?? 0}
         active={view.type === 'today'}
         busy={busy}
         markReadNav={markReadNav}

@@ -1,9 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { formatReaderDate } from './date-format';
 
 const ReaderTimeZoneContext = createContext('UTC');
+const subscribeToTimeZone = () => () => {};
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const getServerTimeZone = () => 'UTC';
 
 export function ReaderDateProvider({
   initialTimeZone,
@@ -12,16 +15,12 @@ export function ReaderDateProvider({
   initialTimeZone: string | null;
   children: React.ReactNode;
 }) {
-  const [timeZone, setTimeZone] = useState(initialTimeZone ?? 'UTC');
-
-  useEffect(() => {
-    if (initialTimeZone) return;
-    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (browserTimeZone) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTimeZone(browserTimeZone);
-    }
-  }, [initialTimeZone]);
+  const browserTimeZone = useSyncExternalStore(
+    subscribeToTimeZone,
+    getBrowserTimeZone,
+    getServerTimeZone,
+  );
+  const timeZone = initialTimeZone ?? browserTimeZone;
 
   return (
     <ReaderTimeZoneContext.Provider value={timeZone}>{children}</ReaderTimeZoneContext.Provider>

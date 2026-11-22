@@ -7,6 +7,7 @@ export function ReaderTopbar({
   theme,
   busy,
   pending,
+  refreshingSources,
   preferencesError,
   error,
   failedRefresh,
@@ -23,6 +24,7 @@ export function ReaderTopbar({
   theme: 'light' | 'dark';
   busy: boolean;
   pending: boolean;
+  refreshingSources: boolean;
   preferencesError: string;
   error: string;
   failedRefresh: boolean;
@@ -61,6 +63,14 @@ export function ReaderTopbar({
           {(busy || pending) && (
             <span className="sync-label" role="status">
               Saving changes…
+            </span>
+          )}
+          {refreshingSources && (
+            <span className="source-sync-status" role="status">
+              <span className="source-sync-glyph" aria-hidden="true">
+                <span />
+              </span>
+              <span>Checking sources</span>
             </span>
           )}
           <button

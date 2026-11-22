@@ -1,4 +1,3 @@
-/** Decorative placeholders are hidden from assistive technology; each state has one status label. */
 export function ArticleListLoading() {
   return (
     <div className="loading-list" role="status" aria-label="Loading articles">

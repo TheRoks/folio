@@ -8,36 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const require = createRequire(import.meta.url);
-const source = readFileSync(new URL('../app/reader.tsx', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    jsx: ts.JsxEmit.ReactJSX,
-    esModuleInterop: true,
-  },
-}).outputText;
-const holder = { exports: {} };
-const placeholderSource = readFileSync(
-  new URL('../app/loading-placeholders.tsx', import.meta.url),
-  'utf8',
-);
-const placeholderCompiled = ts.transpileModule(placeholderSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    jsx: ts.JsxEmit.ReactJSX,
-    esModuleInterop: true,
-  },
-}).outputText;
-const placeholders = { exports: {} };
-vm.runInThisContext(`(function(require,module,exports){${placeholderCompiled}\n})`)(
-  require,
-  placeholders,
-  placeholders.exports,
-);
-const preferences = require('../app/preferences.ts');
-function compileComponent(path, moduleRequire) {
+function compileComponent(path, dependencies = {}) {
   const componentSource = readFileSync(new URL(path, import.meta.url), 'utf8');
   const componentCompiled = ts.transpileModule(componentSource, {
     compilerOptions: {
@@ -49,63 +20,91 @@ function compileComponent(path, moduleRequire) {
   }).outputText;
   const component = { exports: {} };
   vm.runInThisContext(`(function(require,module,exports){${componentCompiled}\n})`)(
-    moduleRequire,
+    (name) => (name in dependencies ? dependencies[name] : require(name)),
     component,
     component.exports,
   );
   return component.exports;
 }
+const preferences = require('../lib/domain/preferences.ts');
+const readerDateContext = { useReaderDateFormatter: () => () => 'Jan 1' };
+const placeholders = compileComponent(
+  '../app/_features/reader/components/list/loading-placeholders.tsx',
+);
+const articleBoardMenu = compileComponent(
+  '../app/_features/reader/components/article/article-board-menu.tsx',
+);
+const articleActions = compileComponent(
+  '../app/_features/reader/components/article/article-actions.tsx',
+  { './article-board-menu': articleBoardMenu },
+);
+const articleOverlay = compileComponent(
+  '../app/_features/reader/components/article/article-overlay.tsx',
+  {
+    '../list/loading-placeholders': placeholders,
+    './article-actions': articleActions,
+    '../../reader-date-context': readerDateContext,
+  },
+);
 const modal = {
   __esModule: true,
   default: ({ children }) => React.createElement(React.Fragment, null, children),
 };
-const articleActions = compileComponent('../app/article-actions.tsx', require);
-const componentRequire = (name) =>
-  name === './loading-placeholders'
-    ? placeholders.exports
-    : name === './article-actions'
-      ? articleActions
-      : name === './modal'
-        ? modal
-        : name === './preferences'
-          ? preferences
-          : require(name);
-const articleOverlay = compileComponent('../app/article-overlay.tsx', componentRequire);
-const preferencesDialog = compileComponent('../app/preferences-dialog.tsx', componentRequire);
-const fakeRequire = (name) =>
-  name === './preferences'
-    ? preferences
-    : name === '@/lib/application/refresh-errors.mjs'
-      ? { refreshErrorMessages: { other: 'Error' } }
-      : name === './loading-placeholders'
-        ? placeholders.exports
-        : name === './reader-state'
-          ? {
-              articleListKey: (view, query, category, status, sort) =>
-                JSON.stringify({
-                  view: view.type,
-                  id: view.id || '',
-                  q: query,
-                  category,
-                  status,
-                  sort,
-                }),
-              getInitialReaderView: () => ({ type: 'today' }),
-            }
-          : name === 'next/navigation'
-            ? { useRouter: () => ({ refresh() {} }) }
-            : name === './modal'
-              ? modal
-              : name === './opml-dialog'
-                ? { __esModule: true, default: () => null }
-                : require(name);
-vm.runInThisContext(`(function(require,module,exports){${compiled}\n})`)(
-  fakeRequire,
-  holder,
-  holder.exports,
+const preferencesDialog = compileComponent(
+  '../app/_features/reader/components/dialogs/preferences-dialog.tsx',
+  { './modal': modal },
 );
-holder.exports.ArticleOverlay = articleOverlay.ArticleOverlay;
-holder.exports.PreferencesDialog = preferencesDialog.PreferencesDialog;
+const dynamic = { __esModule: true, default: () => () => null };
+const image = {
+  __esModule: true,
+  default: (props) => React.createElement('img', props),
+};
+const readerArticleRow = compileComponent(
+  '../app/_features/reader/components/article/reader-article-row.tsx',
+  {
+    'next/dynamic': dynamic,
+    'next/image': image,
+    '../../reader-date-context': readerDateContext,
+    '../list/loading-placeholders': placeholders,
+  },
+);
+const readerArticleList = compileComponent(
+  '../app/_features/reader/components/list/reader-article-list.tsx',
+  {
+    './loading-placeholders': placeholders,
+    '../article/reader-article-row': readerArticleRow,
+    '../../hooks/use-auto-mark-read': { useAutoMarkRead() {} },
+  },
+);
+const readerSidebarNavItem = compileComponent(
+  '../app/_features/reader/components/navigation/reader-sidebar-nav-item.tsx',
+);
+const readerSidebarPrimaryNav = compileComponent(
+  '../app/_features/reader/components/navigation/reader-sidebar-primary-nav.tsx',
+  { './reader-sidebar-nav-item': readerSidebarNavItem },
+);
+const emptyComponent = () => null;
+const readerSidebar = compileComponent(
+  '../app/_features/reader/components/navigation/reader-sidebar.tsx',
+  {
+    './reader-sidebar-primary-nav': { ReaderSidebarPrimaryNav: emptyComponent },
+    './reader-sidebar-collections': { ReaderSidebarCollections: emptyComponent },
+    './reader-sidebar-account': { ReaderSidebarAccount: emptyComponent },
+  },
+);
+const readerSidebarAccount = compileComponent(
+  '../app/_features/reader/components/navigation/reader-sidebar-account.tsx',
+);
+const readerListControls = compileComponent(
+  '../app/_features/reader/components/list/reader-list-controls.tsx',
+  { './mark-all-control': { MarkAllControl: emptyComponent } },
+);
+const holder = {
+  exports: {
+    ArticleOverlay: articleOverlay.ArticleOverlay,
+    PreferencesDialog: preferencesDialog.PreferencesDialog,
+  },
+};
 const article = {
   id: 'a',
   feed_id: 'f',
@@ -130,6 +129,106 @@ const render = (extra) =>
       createBoard() {},
       onClose() {},
       ...extra,
+    }),
+  );
+const renderArticleList = (extra = {}) => {
+  const story = { ...article, published_at: new Date().toISOString(), is_read: false };
+  const props = {
+    initial: {
+      feeds: [{ id: 'f', title: 'Example', url: 'https://example.com/feed', folder_id: null }],
+      folders: [],
+      boards: [],
+    },
+    view: { type: 'today' },
+    hasSelectedFeed: false,
+    selectedFeedNotRefreshed: false,
+    hasSearchFilters: false,
+    articleLayout: 'magazine',
+    selected: null,
+    listing: {
+      articles: [story],
+      total: 1,
+      counts: [],
+      todayUnreadTotal: 1,
+      nextCursor: null,
+      key: 'today',
+    },
+    listingKey: 'today',
+    filtered: [story],
+    listError: '',
+    processingSources: false,
+    loadingMore: false,
+    loadMore: async () => {},
+    busy: false,
+    preferences: preferences.defaultPreferences,
+    preferencesOpen: false,
+    action: async () => true,
+    setListing() {},
+    setError() {},
+    pendingArticleFields: { current: new Set() },
+    autoReadSeen: { current: new Set() },
+    listElement: { current: null },
+    suppressAutoScroll: { current: false },
+    onOpen() {},
+    onCreateBoard() {},
+    onRefreshFeed() {},
+    refreshingFeed: false,
+    onAddSource() {},
+    setQuery() {},
+    setCategory() {},
+    setStatus() {},
+    onMarkLoaded() {},
+    ...extra,
+  };
+  return renderToStaticMarkup(React.createElement(readerArticleList.ReaderArticleList, props));
+};
+const sidebarProps = {
+  initial: { feeds: [], folders: [], boards: [] },
+  email: 'reader@example.com',
+  local: true,
+  mobileNav: false,
+  setMobileNav() {},
+  view: { type: 'today' },
+  listing: null,
+  preferences: { hideEmptyFeeds: false, hideEmptyBoards: false, markReadNav: false },
+  busy: false,
+  expandedFolders: new Set(),
+  onToggleFolder() {},
+  onOpenFolder() {},
+  onNavigate() {},
+  onMarkRead() {},
+  onAction: async () => true,
+  onRefreshFeed() {},
+  onUnfollowSource: async () => true,
+  onAddSource() {},
+  onImportOpml() {},
+  onOpenPreferences() {},
+  onCreate() {},
+};
+const renderSidebar = (extra = {}) =>
+  renderToStaticMarkup(
+    React.createElement(readerSidebar.ReaderSidebar, { ...sidebarProps, ...extra }),
+  );
+const renderControls = () =>
+  renderToStaticMarkup(
+    React.createElement(readerListControls.ReaderListControls, {
+      view: { type: 'today' },
+      markReadAgeMenu: false,
+      busy: false,
+      markScope: async () => {},
+      articleLayout: 'magazine',
+      onChangeLayout() {},
+      query: '',
+      setQuery() {},
+      category: '',
+      setCategory() {},
+      status: 'all',
+      setStatus() {},
+      sort: 'newest',
+      setSort() {},
+      listing: null,
+      listKey: 'today',
+      filteredCount: 0,
     }),
   );
 
@@ -164,30 +263,7 @@ test('renders sanitized article formatting when available and keeps plain text a
 });
 
 test('article list provides independent reading and quick-action controls', () => {
-  const story = { ...article, published_at: new Date().toISOString(), is_read: false };
-  const initial = {
-    feeds: [{ id: 'f', title: 'Example', url: 'https://example.com/feed', folder_id: null }],
-    folders: [],
-    articles: [story],
-    boards: [],
-    memberships: [],
-  };
-  const html = renderToStaticMarkup(
-    React.createElement(holder.exports.default, {
-      initial,
-      email: 'reader@example.com',
-      local: true,
-      initialListing: { articles: initial.articles, total: 1, counts: [], nextCursor: null },
-      initialListingKey: JSON.stringify({
-        view: 'today',
-        id: '',
-        q: '',
-        category: '',
-        status: 'all',
-        sort: 'newest',
-      }),
-    }),
-  );
+  const html = renderArticleList();
   const row = html.match(/<article class="article-row[^>]*>[\s\S]*?<\/article>/)?.[0];
   assert.ok(row);
   assert.match(row, /class="article-open"/);
@@ -195,7 +271,46 @@ test('article list provides independent reading and quick-action controls', () =
   assert.match(row, /aria-label="Mark read: A story"/);
   assert.match(row, /aria-label="Save for later: A story"/);
   assert.ok(row.indexOf('</button>') < row.indexOf('aria-label="Mark read: A story"'));
-  assert.match(html, /aria-label="Find a source or folder"/);
+  assert.match(html, /article-layout-magazine/);
+});
+
+test('shows the animated source processing state instead of the article skeleton', () => {
+  const html = renderArticleList({
+    filtered: [],
+    listing: {
+      articles: [],
+      total: 0,
+      counts: [],
+      todayUnreadTotal: 0,
+      nextCursor: null,
+      key: 'today',
+    },
+    processingSources: true,
+  });
+  assert.match(html, /Gathering today’s stories/);
+  assert.match(html, /role="status"/);
+  assert.doesNotMatch(html, /Loading articles/);
+});
+
+test('Today navigation shows its unread count', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(readerSidebarPrimaryNav.ReaderSidebarPrimaryNav, {
+      view: { type: 'today' },
+      listing: {
+        articles: [],
+        total: 0,
+        counts: [],
+        todayUnreadTotal: 2,
+        nextCursor: null,
+        key: 'today',
+      },
+      busy: false,
+      markReadNav: false,
+      onNavigate() {},
+      onMarkRead() {},
+    }),
+  );
+  assert.match(html, /aria-label="2 unread"/);
 });
 
 test('renders publisher metadata and media attachment without exposing author email', () => {
@@ -232,7 +347,7 @@ test('loading placeholders expose status and hide decorative shapes', () => {
     ['ArticleListLoading', 'Loading articles'],
     ['ReaderLoading', 'Loading your reading space'],
   ]) {
-    const html = renderToStaticMarkup(React.createElement(placeholders.exports[name]));
+    const html = renderToStaticMarkup(React.createElement(placeholders[name]));
     assert.ok(html.includes(`aria-label="${label}"`));
     assert.match(html, /role="status"/);
     assert.match(html, /aria-hidden="true"/);
@@ -261,41 +376,27 @@ test('audio and video enclosures have accessible native media controls', () => {
 });
 
 test('shows a refresh issues overview when a source has a recorded failure', () => {
-  const initial = {
-    feeds: [
-      {
-        id: 'f',
-        title: 'Example source',
-        url: 'https://example.com/feed',
-        folder_id: null,
-        refresh_error_code: 'not_found',
-      },
-    ],
-    folders: [],
-    articles: [],
-    boards: [],
-    memberships: [],
-  };
-  const html = renderToStaticMarkup(
-    React.createElement(holder.exports.default, {
-      initial,
-      email: 'reader@example.com',
-      local: true,
-    }),
-  );
+  const html = renderSidebar({
+    initial: {
+      feeds: [
+        {
+          id: 'f',
+          title: 'Example source',
+          url: 'https://example.com/feed',
+          folder_id: null,
+          refresh_error_code: 'not_found',
+        },
+      ],
+      folders: [],
+      boards: [],
+    },
+  });
   assert.match(html, /Refresh issues/);
   assert.match(html, /Example source/);
 });
 
 test('provides the four article view choices with an accessible selected default', () => {
-  const initial = { feeds: [], folders: [], articles: [], boards: [], memberships: [] };
-  const html = renderToStaticMarkup(
-    React.createElement(holder.exports.default, {
-      initial,
-      email: 'reader@example.com',
-      local: true,
-    }),
-  );
+  const html = renderControls();
   assert.match(html, /aria-label="Change article view"/);
   for (const option of ['Magazine', 'Cards', 'Article view', 'Title-only'])
     assert.ok(html.includes(option));
@@ -303,7 +404,7 @@ test('provides the four article view choices with an accessible selected default
     html,
     /<input(?=[^>]*name="article-layout")(?=[^>]*value="magazine")(?=[^>]*checked)[^>]*>/,
   );
-  assert.match(html, /article-layout-magazine/);
+  assert.match(renderArticleList(), /article-layout-magazine/);
 });
 
 test('preferences provide accessible settings without unsupported popularity sorting', () => {
@@ -351,12 +452,12 @@ test('stored preference parsing accepts valid values and falls back for invalid 
 });
 
 test('account menu contains a preferences control', () => {
-  const initial = { feeds: [], folders: [], articles: [], boards: [], memberships: [] };
   const html = renderToStaticMarkup(
-    React.createElement(holder.exports.default, {
-      initial,
+    React.createElement(readerSidebarAccount.ReaderSidebarAccount, {
       email: 'reader@example.com',
       local: true,
+      setMobileNav() {},
+      onOpenPreferences() {},
     }),
   );
   assert.match(html, /<summary[^>]*aria-label="Account menu for reader@example.com"/);

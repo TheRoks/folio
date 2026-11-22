@@ -14,7 +14,6 @@ type ArticleRow = Omit<Article, 'published_at' | 'publisher_published_at'> & {
   image_base_feed: string;
 };
 
-/** Loads private reader data directly on the server under the user's RLS role. */
 export async function getArticleList(
   userId: string,
   filters: ArticleListFilters,
@@ -39,6 +38,18 @@ export async function getArticleList(
     const countResult = await client.query(
       'SELECT feed_id, count(*)::int AS count FROM articles WHERE user_id=$1 AND NOT is_read GROUP BY feed_id',
       [userId],
+    );
+    const todaySince =
+      filters.todaySince ??
+      filters.since ??
+      (() => {
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        return today.toISOString();
+      })();
+    const todayUnreadResult = await client.query(
+      'SELECT count(*)::int AS count FROM articles WHERE user_id=$1 AND NOT is_read AND published_at >= $2::timestamptz',
+      [userId, todaySince],
     );
 
     const pageConditions = [...conditions];
@@ -80,6 +91,7 @@ export async function getArticleList(
       articles,
       total: Number(totalResult.rows[0]?.count ?? 0),
       counts: countResult.rows as { feed_id: string; count: number }[],
+      todayUnreadTotal: Number(todayUnreadResult.rows[0]?.count ?? 0),
       nextCursor: hasMore ? (articles[articles.length - 1]?.id ?? null) : null,
     };
   });

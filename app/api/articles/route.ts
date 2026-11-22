@@ -18,13 +18,15 @@ export async function GET(request: Request) {
   const query = (p.get('q') || '').trim().slice(0, 200);
   const category = (p.get('category') || '').trim().slice(0, 200);
   const since = p.get('since');
+  const todaySince = p.get('todaySince');
   if (
     !['today', 'all', 'saved', 'feed', 'folder', 'board'].includes(view) ||
     !['all', 'read', 'unread'].includes(status) ||
     !['newest', 'oldest'].includes(sort) ||
     (['feed', 'folder', 'board'].includes(view) && (!id || !uuid.test(id))) ||
     (cursor && !uuid.test(cursor)) ||
-    (view === 'today' && (!since || Number.isNaN(Date.parse(since))))
+    (view === 'today' && (!since || Number.isNaN(Date.parse(since)))) ||
+    (todaySince && Number.isNaN(Date.parse(todaySince)))
   )
     return Response.json({ error: 'Invalid filter.' }, { status: 400, headers });
   try {
@@ -36,6 +38,7 @@ export async function GET(request: Request) {
       ...(query ? { query } : {}),
       ...(category ? { category } : {}),
       ...(since ? { since } : {}),
+      ...(todaySince ? { todaySince } : {}),
       ...(cursor ? { cursor } : {}),
     };
     return Response.json(await getArticleList(context.user.id, filters, postgresPool()), {

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { CheckCheck, Plus, RefreshCw, Rss } from 'lucide-react';
+import { BookOpen, CheckCheck, Plus, RefreshCw, Rss } from 'lucide-react';
 import type { Article, Data, ReaderView } from '@/lib/contracts/reader';
 import type { Preferences, ArticleLayout } from '@/lib/domain/preferences';
 import { ArticleListLoading } from './loading-placeholders';
@@ -14,13 +14,14 @@ type ReaderArticleListProps = {
   view: ReaderView;
   hasSelectedFeed: boolean;
   selectedFeedNotRefreshed: boolean;
-  query: string;
+  hasSearchFilters: boolean;
   articleLayout: ArticleLayout;
   selected: string | null;
   listing: ListingState | null;
   listingKey: string;
   filtered: Article[];
   listError: string;
+  processingSources: boolean;
   loadingMore: boolean;
   loadMore(): Promise<void>;
   busy: boolean;
@@ -39,6 +40,7 @@ type ReaderArticleListProps = {
   refreshingFeed: boolean;
   onAddSource(): void;
   setQuery(value: string): void;
+  setCategory(value: string): void;
   setStatus(value: 'all' | 'unread' | 'read'): void;
   onMarkLoaded(): void;
 };
@@ -48,13 +50,14 @@ export const ReaderArticleList = memo(function ReaderArticleList({
   view,
   hasSelectedFeed,
   selectedFeedNotRefreshed,
-  query,
+  hasSearchFilters,
   articleLayout,
   selected,
   listing,
   listingKey,
   filtered,
   listError,
+  processingSources,
   loadingMore,
   loadMore,
   busy,
@@ -73,6 +76,7 @@ export const ReaderArticleList = memo(function ReaderArticleList({
   refreshingFeed,
   onAddSource,
   setQuery,
+  setCategory,
   setStatus,
   onMarkLoaded,
 }: ReaderArticleListProps) {
@@ -101,20 +105,23 @@ export const ReaderArticleList = memo(function ReaderArticleList({
           {listError}
         </p>
       )}
-      {listing?.key !== listingKey ? (
+      {processingSources && !hasSearchFilters && filtered.length === 0 ? (
+        <SourceProcessing today={view.type === 'today'} />
+      ) : listing?.key !== listingKey ? (
         listError ? null : (
           <ArticleListLoading />
         )
       ) : filtered.length === 0 ? (
         <EmptyArticleList
           feedsCount={feeds.length}
-          query={Boolean(query)}
+          query={hasSearchFilters}
           view={view}
           hasSelectedFeed={hasSelectedFeed}
           selectedFeedNotRefreshed={selectedFeedNotRefreshed}
           onAddSource={onAddSource}
           onClearFilters={() => {
             setQuery('');
+            setCategory('');
             setStatus('all');
           }}
           onRefreshFeed={onRefreshFeed}
@@ -156,6 +163,40 @@ export const ReaderArticleList = memo(function ReaderArticleList({
     </div>
   );
 });
+
+function SourceProcessing({ today }: { today: boolean }) {
+  return (
+    <div className="source-processing" role="status" aria-live="polite">
+      <div className="source-processing-art" aria-hidden="true">
+        <span className="source-processing-orbit source-processing-orbit-outer">
+          <span />
+        </span>
+        <span className="source-processing-orbit source-processing-orbit-inner">
+          <span />
+        </span>
+        <span className="source-processing-story source-processing-story-one">
+          <BookOpen size={13} />
+        </span>
+        <span className="source-processing-story source-processing-story-two">
+          <BookOpen size={11} />
+        </span>
+        <span className="source-processing-core">
+          <Rss size={18} />
+        </span>
+      </div>
+      <div className="source-processing-copy">
+        <span className="source-processing-eyebrow">
+          <span aria-hidden="true" /> FOLIO · LIVE EDITION
+        </span>
+        <h2>{today ? 'Gathering today’s stories' : 'Gathering new stories'}</h2>
+        <p>Checking your sources for new articles. They’ll appear here as soon as they’re ready.</p>
+        <span className="source-processing-track" aria-hidden="true">
+          <span />
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function EmptyArticleList({
   feedsCount,

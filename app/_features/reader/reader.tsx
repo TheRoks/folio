@@ -17,6 +17,7 @@ import { getInitialReaderView } from './state/reader-state';
 import { useArticleListing } from './hooks/use-article-listing';
 import { useReaderPreferences } from './hooks/use-reader-preferences';
 import { useReaderActions } from './hooks/use-reader-actions';
+import { setBrowserStorageValue, useBrowserStorageValue } from './hooks/use-browser-storage';
 import { ReaderDateProvider } from './reader-date-context';
 import { ReaderSidebar } from './components/navigation/reader-sidebar';
 import { ReaderListPanel } from './components/list/reader-list-panel';
@@ -59,7 +60,6 @@ export default function Reader({
   const [addOpen, setAddOpen] = useState(false);
   const [opmlOpen, setOpmlOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [preferencesTab, setPreferencesTab] = useState<'general' | 'appearance' | 'read'>(
     'general',
@@ -73,8 +73,20 @@ export default function Reader({
   const [revision, setRevision] = useState(0);
   const pendingRefreshScope = useRef<ReaderView | null>(null);
   const refreshingSources = useRef(false);
+  const [refreshingScope, setRefreshingScope] = useState<ReaderView | null>(null);
   const [selectedSnapshot, setSelectedSnapshot] = useState<Article | null>(null);
   const folderStorageKey = `folio:folders:v1:${email}`;
+  const storedExpandedFolders = useBrowserStorageValue(folderStorageKey);
+  const expandedFolders = useMemo(() => {
+    try {
+      const ids: unknown = JSON.parse(storedExpandedFolders ?? '[]');
+      return new Set(
+        Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [],
+      );
+    } catch {
+      return new Set<string>();
+    }
+  }, [storedExpandedFolders]);
 
   const applyLoadedPreferences = useCallback(
     (loaded: Preferences) => {
@@ -104,7 +116,6 @@ export default function Reader({
         return;
       }
 
-      // Keep one automatic refresh request active per tab and run the latest view after it.
       pendingRefreshScope.current = target;
       if (refreshingSources.current) return;
       refreshingSources.current = true;
@@ -112,6 +123,7 @@ export default function Reader({
         while (pendingRefreshScope.current) {
           const scope = pendingRefreshScope.current;
           pendingRefreshScope.current = null;
+          setRefreshingScope(scope);
           try {
             const response = await fetch('/api/feeds/refresh-due', {
               method: 'POST',
@@ -124,12 +136,11 @@ export default function Reader({
               markMutation();
               refresh();
             }
-          } catch {
-            // Retry on the next view change or visible refresh interval.
-          }
+          } catch {}
         }
       } finally {
         refreshingSources.current = false;
+        setRefreshingScope(null);
       }
     },
     [markMutation, refresh],
@@ -184,28 +195,12 @@ export default function Reader({
   }, [theme, updatePreference]);
 
   useEffect(() => {
-    // Restore browser-only preferences after hydration to avoid server/client mismatches.
-    try {
-      const saved = localStorage.getItem(folderStorageKey);
-      const ids = saved ? JSON.parse(saved) : [];
-      if (Array.isArray(ids)) {
-        // Restore this browser-only preference after hydration.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setExpandedFolders(new Set(ids.filter((id): id is string => typeof id === 'string')));
-      }
-    } catch {
-      /* preferences are optional */
-    }
-  }, [folderStorageKey]);
-
-  useEffect(() => {
     void refreshActiveSources(view);
   }, [refreshActiveSources, view]);
 
   useEffect(() => {
     const refreshWhenVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      // Pick up changes from the optional local worker as well as this tab's refresh request.
       markMutation();
       void refreshActiveSources(view);
     };
@@ -332,15 +327,17 @@ export default function Reader({
     }),
     [preferences.hideEmptyBoards, preferences.hideEmptyFeeds, preferences.markReadNav],
   );
+  const processingRelevantSources = Boolean(
+    refreshingScope &&
+    (((refreshingScope.type === 'today' || refreshingScope.type === 'all') &&
+      (view.type === 'today' || view.type === 'all')) ||
+      (refreshingScope.type === view.type &&
+        (!('id' in refreshingScope) || refreshingScope.id === view.id))),
+  );
 
   const storeFolders = useCallback(
     (next: Set<string>) => {
-      setExpandedFolders(next);
-      try {
-        localStorage.setItem(folderStorageKey, JSON.stringify([...next]));
-      } catch {
-        /* navigation still works */
-      }
+      setBrowserStorageValue(folderStorageKey, JSON.stringify([...next]));
     },
     [folderStorageKey],
   );
@@ -402,6 +399,7 @@ export default function Reader({
             theme={theme}
             busy={readerActions.busy}
             pending={pending}
+            refreshingSources={Boolean(refreshingScope)}
             preferencesError={preferencesError}
             error={readerActions.error}
             failedRefresh={Boolean(readerActions.failedRefresh)}
@@ -420,6 +418,7 @@ export default function Reader({
             title={title}
             preferences={preferences}
             preferencesOpen={preferencesOpen}
+            processingSources={processingRelevantSources}
             articleLayout={articleLayout}
             onChangeLayout={changeLayout}
             busy={readerActions.busy}
