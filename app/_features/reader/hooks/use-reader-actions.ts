@@ -114,16 +114,22 @@ export function useReaderActions({
       const previous =
         articlesRef.current.find((item) => item.id === id)?.[field] ??
         selectedSnapshotRef.current?.[field];
-      setListing((current) =>
-        current
-          ? {
-              ...current,
-              articles: current.articles.map((item) =>
-                item.id === id ? { ...item, [field]: value } : item,
-              ),
-            }
-          : current,
-      );
+      setListing((current) => {
+        if (!current) return current;
+        let savedUnreadDelta = 0;
+        const updatedArticles = current.articles.map((item) => {
+          if (item.id !== id) return item;
+          const updated = { ...item, [field]: value };
+          savedUnreadDelta =
+            Number(updated.is_saved && !updated.is_read) - Number(item.is_saved && !item.is_read);
+          return updated;
+        });
+        return {
+          ...current,
+          savedUnreadTotal: Math.max(0, current.savedUnreadTotal + savedUnreadDelta),
+          articles: updatedArticles,
+        };
+      });
       setSelectedSnapshot((current) =>
         current?.id === id ? { ...current, [field]: value } : current,
       );
