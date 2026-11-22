@@ -1,8 +1,5 @@
 import sanitizeHtml from 'sanitize-html';
 
-// Untrusted publisher HTML is sanitized on the server immediately before it is
-// passed to the client. Images are loaded through the authenticated public-URL
-// proxy; links and image URLs are resolved against the article or feed URL.
 function absoluteHttpUrl(value: string | undefined, baseUrl: string): string | null {
   if (!value || value.length > 2048) return null;
   try {

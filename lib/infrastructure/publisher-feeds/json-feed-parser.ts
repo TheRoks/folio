@@ -53,7 +53,6 @@ function parsedDate(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-/** Parses JSON Feed 1.0 and 1.1 into the same publisher contract as RSS and Atom. */
 export function parseJsonFeed(json: string, url: string): PublisherFeed {
   let parsed: unknown;
   try {

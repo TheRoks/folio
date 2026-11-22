@@ -1,4 +1,3 @@
--- Existing dates cannot reliably be classified as publisher-provided.
 ALTER TABLE public.articles ADD COLUMN IF NOT EXISTS publisher_published_at timestamptz;
 ALTER TABLE public.articles ADD COLUMN IF NOT EXISTS first_seen_at timestamptz;
 UPDATE public.articles SET first_seen_at = published_at WHERE first_seen_at IS NULL;

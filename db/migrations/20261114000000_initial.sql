@@ -1,5 +1,3 @@
--- Core reader schema. Authenticated requests run under the authenticated role
--- with feeds.user_id set to the signed-in Better Auth user ID.
 
 CREATE TABLE public.folders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

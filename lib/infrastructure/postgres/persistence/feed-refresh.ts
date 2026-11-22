@@ -1,7 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { PublisherFeed } from '@/lib/contracts/publisher-feed';
 
-/** Writes publisher-owned article fields and refresh metadata in the caller's transaction. */
 export async function persistFeedRefresh(
   client: PoolClient,
   userId: string,
@@ -64,7 +63,6 @@ export async function persistFeedRefresh(
   );
 }
 
-/** New subscription plus first refresh is one all-or-nothing unit of work. */
 export async function createSubscriptionWithInitialRefresh(
   client: PoolClient,
   userId: string,

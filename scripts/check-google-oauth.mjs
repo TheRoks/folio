@@ -1,6 +1,3 @@
-// Diagnostic only: this deliberately uses an invalid authorization code.
-// It sends the configured client credentials to Google's token endpoint and
-// prints only the HTTP status and a small allowlist of OAuth error codes.
 const clientId = process.env.GOOGLE_CLIENT_ID;
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const baseUrl = process.env.BETTER_AUTH_URL;
@@ -44,7 +41,7 @@ try {
   ];
   const code = allowed.includes(payload.error) ? payload.error : 'unclassified';
   console.log(`Google token endpoint: HTTP ${response.status}, ${code}`);
-  // Categorize descriptions locally; never print Google's raw response.
+
   const description =
     typeof payload.error_description === 'string' ? payload.error_description : '';
   if (/client secret/i.test(description) && /incorrect|invalid/i.test(description))

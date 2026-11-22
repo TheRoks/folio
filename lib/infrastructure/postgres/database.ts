@@ -154,7 +154,7 @@ class Query implements PromiseLike<Result> {
       }
       if (this.one && result.length !== 1) throw new Error('Expected one database row.');
       await client.query('COMMIT');
-      // PostgreSQL timestamps arrive as Date objects; client components need plain values.
+
       const plain = result.map((row) =>
         Object.fromEntries(
           Object.entries(row).map(([key, value]) => [

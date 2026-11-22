@@ -5,7 +5,6 @@ import type { Data } from '@/lib/contracts/reader';
 
 export type ReaderCollections = Data & { savedPreferenceSettings: unknown | null };
 
-/** Loads persisted reader collections while keeping SQL at the data boundary. */
 export async function loadReaderCollections(userId: string): Promise<ReaderCollections> {
   const db = postgresDatabase(userId);
   const [feeds, folders, boards, preferences] = await Promise.all([

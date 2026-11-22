@@ -1,5 +1,3 @@
--- Account refresh leases avoid session-level advisory locks, which are not
--- portable through transaction-pooling PostgreSQL endpoints.
 CREATE TABLE public.refresh_locks (
   user_id text PRIMARY KEY,
   lock_token uuid NOT NULL,

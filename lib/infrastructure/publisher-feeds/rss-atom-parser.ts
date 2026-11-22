@@ -36,7 +36,6 @@ function safeUrl(value?: unknown) {
   }
 }
 
-/** Uses an explicit ISO date in a dated blog slug when the feed omits its date. */
 function dateFromDatedBlogUrl(value: string | null) {
   if (!value) return null;
   try {
@@ -44,7 +43,6 @@ function dateFromDatedBlogUrl(value: string | null) {
     const date = match?.[1];
     if (!date) return null;
 
-    // Noon UTC keeps the date stable in the reader's common time zones.
     const timestamp = new Date(`${date}T12:00:00.000Z`);
     return !Number.isNaN(timestamp.getTime()) && timestamp.toISOString().slice(0, 10) === date
       ? timestamp.toISOString()
@@ -54,7 +52,6 @@ function dateFromDatedBlogUrl(value: string | null) {
   }
 }
 
-/** BOM takes precedence, followed by XML declaration, HTTP charset and UTF-8. */
 export function decodeFeed(body: Buffer, contentType = '') {
   let encoding: string | undefined;
   if (body[0] === 0xff && body[1] === 0xfe) encoding = 'utf-16le';

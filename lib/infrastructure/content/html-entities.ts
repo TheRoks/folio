@@ -27,7 +27,6 @@ const namedEntities: Record<string, string> = {
   yen: '¥',
 };
 
-/** Decode one extra HTML-entity layer after the feed's XML parser has run. */
 export function decodeHtmlEntities(value: string): string {
   return value.replace(/&(#(?:x[\da-f]+|\d+)|[a-z][\da-z]+);/gi, (entity, reference: string) => {
     if (reference[0] !== '#') return namedEntities[reference.toLowerCase()] ?? entity;

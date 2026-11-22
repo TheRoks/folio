@@ -20,7 +20,6 @@ export type SubscriptionImportResult = {
   invalid: number;
 };
 
-/** Applies OPML import rules without coupling them to HTTP or PostgreSQL. */
 export async function importSubscriptions(
   document: OpmlDocument,
   store: SubscriptionImportStore,
