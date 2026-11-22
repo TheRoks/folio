@@ -3,6 +3,9 @@ export type SubscriptionSummary = {
   title: string;
   url: string;
   folder_id: string | null;
+  stories_last_30_days?: number;
+  latest_article_at?: string | null;
+  inactive_for_90_days?: boolean;
   last_refreshed_at?: string | null;
   refresh_error_code?: string | null;
   refresh_failed_at?: string | null;

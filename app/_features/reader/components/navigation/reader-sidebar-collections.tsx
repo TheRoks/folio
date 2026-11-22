@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import { ChevronDown, Folder, FolderPlus, Plus, Search, X } from 'lucide-react';
+import { ChevronDown, Folder, FolderPlus, ListFilter, Plus, Search, X } from 'lucide-react';
 import type { Data, ReaderView, SubscriptionSummary } from '@/lib/contracts/reader';
 import type { ReaderSidebarProps } from './reader-sidebar-types';
 import { ReaderSidebarNavItem } from './reader-sidebar-nav-item';
@@ -25,6 +25,7 @@ type CollectionProps = Pick<
   | 'onUnfollowSource'
   | 'onAddSource'
   | 'onCreate'
+  | 'onOpenOrganizer'
 >;
 
 export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
@@ -43,6 +44,7 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
   onUnfollowSource,
   onAddSource,
   onCreate,
+  onOpenOrganizer,
 }: CollectionProps) {
   const [sourceQuery, setSourceQuery] = useState('');
   const { feeds, folders, boards } = initial;
@@ -66,12 +68,23 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
         !listing ||
         countFor(feed) > 0 ||
         (view.type === 'feed' && view.id === feed.id));
-    const visibleFolders = folders.filter(
-      (folder) =>
-        !sourceSearch ||
-        folder.name.toLocaleLowerCase().includes(sourceSearch) ||
-        (feedsByFolder.get(folder.id) ?? []).some(matchesSource),
-    );
+    const visibleFolders = folders.filter((folder) => {
+      const folderMatches = folder.name.toLocaleLowerCase().includes(sourceSearch);
+      const folderFeeds = feedsByFolder.get(folder.id) ?? [];
+      const visibleSources = folderFeeds.filter((feed) =>
+        folderMatches
+          ? !preferences.hideEmptyFeeds ||
+            !listing ||
+            countFor(feed) > 0 ||
+            (view.type === 'feed' && view.id === feed.id)
+          : matchesSource(feed),
+      );
+      const matchesSearch =
+        !sourceSearch || folderMatches || folderFeeds.some((feed) => matchesSource(feed));
+      return (
+        matchesSearch && (!preferences.hideEmptyFeeds || !listing || visibleSources.length > 0)
+      );
+    });
 
     return {
       unfiledFeeds: feeds.filter((feed) => !feed.folder_id && matchesSource(feed)),
@@ -107,14 +120,24 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
       </label>
       <div className="side-heading">
         <span>FOLDERS</span>
-        <button
-          className="mini"
-          title="Create folder"
-          aria-label="Create folder"
-          onClick={() => onCreate('Folder')}
-        >
-          <Plus size={16} />
-        </button>
+        <div className="side-heading-actions">
+          <button
+            className="mini side-organize"
+            title="Organize sources"
+            aria-label="Organize sources"
+            onClick={onOpenOrganizer}
+          >
+            <ListFilter size={13} /> <span>Organize</span>
+          </button>
+          <button
+            className="mini"
+            title="Create folder"
+            aria-label="Create folder"
+            onClick={() => onCreate('Folder')}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
       </div>
       {visibleFolders.map((folder) => {
         const folderMatches = folder.name.toLocaleLowerCase().includes(sourceSearch);
@@ -203,7 +226,13 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
         );
       })}
       {!visibleFolders.length && (
-        <p className="side-hint">{sourceSearch ? 'No matching folders.' : 'No folders yet.'}</p>
+        <p className="side-hint">
+          {sourceSearch
+            ? 'No matching folders.'
+            : preferences.hideEmptyFeeds && listing && folders.length
+              ? 'No folders have unread sources.'
+              : 'No folders yet.'}
+        </p>
       )}
       <div className="side-heading">
         <span>UNFILED SOURCES</span>
@@ -232,9 +261,11 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
         <p className="side-hint">
           {sourceSearch
             ? 'No matching unfiled sources.'
-            : feeds.length
-              ? 'All sources are in folders.'
-              : 'Your favorite sources will appear here.'}
+            : preferences.hideEmptyFeeds && listing && feeds.some((feed) => !feed.folder_id)
+              ? 'No unread unfiled sources.'
+              : feeds.length
+                ? 'All sources are in folders.'
+                : 'Your favorite sources will appear here.'}
         </p>
       )}
       <div className="side-heading">

@@ -29,6 +29,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
   onImportOpml,
   onOpenPreferences,
   onCreate,
+  onOpenOrganizer,
 }: ReaderSidebarProps) {
   const problemFeeds = useMemo(
     () => initial.feeds.filter((feed) => feed.refresh_error_code),
@@ -127,6 +128,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
             onUnfollowSource={onUnfollowSource}
             onAddSource={onAddSource}
             onCreate={onCreate}
+            onOpenOrganizer={onOpenOrganizer}
           />
         </div>
         <ReaderSidebarAccount

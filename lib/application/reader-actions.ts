@@ -8,7 +8,10 @@ export type ReaderAction =
   | { action: 'renameFolder'; id: string; name: string }
   | { action: 'deleteFolder'; id: string }
   | { action: 'moveFeed'; id: string; folderId: string | null }
+  | { action: 'moveFeeds'; ids: string[]; folderId: string | null }
+  | { action: 'renameFeed'; id: string; name: string }
   | { action: 'deleteFeed'; id: string }
+  | { action: 'deleteFeeds'; ids: string[] }
   | { action: 'boardArticle'; boardId: string; articleId: string; add: boolean };
 
 export interface ReaderActionStore {
@@ -21,7 +24,10 @@ export interface ReaderActionStore {
   renameFolder(id: string, name: string): Promise<void>;
   deleteFolder(id: string): Promise<void>;
   moveFeed(id: string, folderId: string | null): Promise<void>;
+  moveFeeds(ids: string[], folderId: string | null): Promise<void>;
+  renameFeed(id: string, name: string): Promise<void>;
   deleteFeed(id: string): Promise<void>;
+  deleteFeeds(ids: string[]): Promise<void>;
   setBoardArticle(boardId: string, articleId: string, add: boolean): Promise<void>;
 }
 
@@ -36,6 +42,12 @@ function requireName(value: unknown): string {
   const name = typeof value === 'string' ? value.trim() : '';
   if (!name || name.length > 100) throw new Error('Enter a name of up to 100 characters.');
   return name;
+}
+
+function requireIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 1000)
+    throw new Error('Choose between 1 and 1,000 sources.');
+  return [...new Set(value.map((id) => requireId(id, 'source')))];
 }
 
 export function parseReaderAction(input: unknown): ReaderAction {
@@ -77,8 +89,22 @@ export function parseReaderAction(input: unknown): ReaderAction {
         id: requireId(body['id'], 'source'),
         folderId: body['folderId'] ? requireId(body['folderId'], 'folder') : null,
       };
+    case 'moveFeeds':
+      return {
+        action: 'moveFeeds',
+        ids: requireIds(body['ids']),
+        folderId: body['folderId'] ? requireId(body['folderId'], 'folder') : null,
+      };
+    case 'renameFeed':
+      return {
+        action: 'renameFeed',
+        id: requireId(body['id'], 'source'),
+        name: requireName(body['name']),
+      };
     case 'deleteFeed':
       return { action: 'deleteFeed', id: requireId(body['id'], 'source') };
+    case 'deleteFeeds':
+      return { action: 'deleteFeeds', ids: requireIds(body['ids']) };
     case 'boardArticle':
       if (typeof body['add'] !== 'boolean') throw new Error('Invalid board update.');
       return {
@@ -109,7 +135,10 @@ const handlers: ActionHandlers = {
   renameFolder: (action, store) => store.renameFolder(action.id, action.name),
   deleteFolder: (action, store) => store.deleteFolder(action.id),
   moveFeed: (action, store) => store.moveFeed(action.id, action.folderId),
+  moveFeeds: (action, store) => store.moveFeeds(action.ids, action.folderId),
+  renameFeed: (action, store) => store.renameFeed(action.id, action.name),
   deleteFeed: (action, store) => store.deleteFeed(action.id),
+  deleteFeeds: (action, store) => store.deleteFeeds(action.ids),
   boardArticle: (action, store) =>
     store.setBoardArticle(action.boardId, action.articleId, action.add),
 };
