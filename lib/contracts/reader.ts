@@ -66,5 +66,6 @@ export type ArticleList = {
   total: number;
   counts: { feed_id: string; count: number }[];
   todayUnreadTotal: number;
+  savedUnreadTotal: number;
   nextCursor: string | null;
 };
