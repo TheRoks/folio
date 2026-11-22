@@ -4,6 +4,11 @@ import { createPostgresPool } from '../lib/infrastructure/postgres/pool.mjs';
 import { loadProjectEnv } from './load-env.mjs';
 
 const migrationDirectories = ['db/migrations'];
+const migrationLock = [0x46454544, 0x4d494752];
+
+async function lockMigrationTransaction(client) {
+  await client.query('SELECT pg_advisory_xact_lock($1, $2)', migrationLock);
+}
 
 async function readMigrations() {
   const migrations = [];
@@ -24,6 +29,7 @@ async function main() {
   try {
     client = await pool.connect();
     await client.query('BEGIN');
+    await lockMigrationTransaction(client);
     await client.query('CREATE SCHEMA IF NOT EXISTS feeds_local_meta');
     await client.query(
       'CREATE TABLE IF NOT EXISTS feeds_local_meta.migrations (name text PRIMARY KEY)',
@@ -56,18 +62,20 @@ async function main() {
     }
 
     for (const migration of migrations) {
-      const applied = await client.query(
-        'SELECT 1 FROM feeds_local_meta.migrations WHERE name=$1',
-        [migration.name],
-      );
-      if (applied.rowCount) {
-        console.log(`Migration already applied: ${migration.name}`);
-        continue;
-      }
-
-      const sql = await readFile(migration.path, 'utf8');
       await client.query('BEGIN');
       try {
+        await lockMigrationTransaction(client);
+        const applied = await client.query(
+          'SELECT 1 FROM feeds_local_meta.migrations WHERE name=$1',
+          [migration.name],
+        );
+        if (applied.rowCount) {
+          await client.query('COMMIT');
+          console.log(`Migration already applied: ${migration.name}`);
+          continue;
+        }
+
+        const sql = await readFile(migration.path, 'utf8');
         await client.query(sql);
         await client.query('INSERT INTO feeds_local_meta.migrations(name) VALUES($1)', [
           migration.name,
