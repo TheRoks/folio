@@ -10,6 +10,31 @@ import pg from 'pg';
 const require = createRequire(import.meta.url);
 loadEnvFile('.env.local');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+function load(file, dependencies = {}) {
+  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+  const moduleHolder = { exports: {} };
+  vm.runInThisContext(`(function(require,module,exports){${compiled}\n})`)(
+    (name) => (name in dependencies ? dependencies[name] : require(name)),
+    moduleHolder,
+    moduleHolder.exports,
+  );
+  return moduleHolder.exports;
+}
+const articleSelection = load('../lib/infrastructure/postgres/queries/article-selection.ts', {
+  'server-only': {},
+});
+const transaction = load('../lib/infrastructure/postgres/transaction.ts', { 'server-only': {} });
+const markArticlesRead = load('../lib/infrastructure/postgres/commands/mark-articles-read.ts', {
+  'server-only': {},
+  '@/lib/infrastructure/postgres/queries/article-selection': articleSelection,
+  '@/lib/infrastructure/postgres/transaction': transaction,
+});
 const owner = `read-test-${randomUUID()}`,
   other = `read-test-${randomUUID()}`;
 let user = owner;
@@ -23,6 +48,7 @@ const dependencies = {
     userDatabase: async () => (user ? { user: { id: user } } : null),
   },
   '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
+  '@/lib/infrastructure/postgres/commands/mark-articles-read': markArticlesRead,
 };
 vm.runInThisContext(`(function(require,module,exports){${compiled}\n})`)(
   (name) => dependencies[name] || require(name),
