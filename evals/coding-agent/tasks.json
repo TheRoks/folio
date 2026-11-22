@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "baselineCommit": "d2c627dfa4d22bf0a19fadbef8de8cd9d3f254e4",
+  "tasks": [
+    {
+      "id": "today-unread-count",
+      "title": "Show Today’s unread count",
+      "request": "Today can contain unread stories, but the Today entry in the sidebar has no count. Show the number of unread stories for the browser-local Today view and keep it accurate after reads and refreshes.",
+      "acceptanceCriteria": [
+        "The badge uses the Today unread count, not the total article count or the whole-library unread count.",
+        "A zero count is not presented as unread work.",
+        "The count follows the same browser-local day boundary as the Today article list.",
+        "Add focused coverage for a positive count and the zero/read transition."
+      ],
+      "tests": ["tests/article-overlay.test.mjs", "tests/article-queries.test.mjs"],
+      "tags": ["reader", "edge-case"]
+    },
+    {
+      "id": "today-refresh-feedback",
+      "title": "Show feedback while Today refreshes",
+      "request": "When I open Today before background source processing finishes, the list briefly looks empty and then stories appear. Show a polished animated processing state while the unfiltered list is empty and refresh work is active; do not use the article skeleton for this state.",
+      "acceptanceCriteria": [
+        "The processing state is distinct from both an empty result and article-loading placeholders.",
+        "It is exposed as an accessible status and is hidden when search/category/status filters should explain the empty result.",
+        "Motion has a reduced-motion treatment.",
+        "Add coverage for active processing and the ordinary empty/filtered states."
+      ],
+      "tests": ["tests/article-overlay.test.mjs"],
+      "tags": ["reader", "accessibility", "reduced-motion"]
+    },
+    {
+      "id": "browser-time-zone",
+      "title": "Use the browser time zone for Today",
+      "request": "Today should use the reader’s browser time zone when the server has no saved zone. Keep server rendering and hydration consistent, and avoid shifting articles around daylight-saving changes.",
+      "acceptanceCriteria": [
+        "The Today API boundary and displayed article dates use the same IANA time zone.",
+        "Server output and the first hydration snapshot remain deterministic.",
+        "Invalid or missing zones fall back safely.",
+        "Cover a positive UTC offset, a DST boundary, and an invalid zone."
+      ],
+      "tests": ["tests/time-zone.test.mjs", "tests/article-queries.test.mjs"],
+      "tags": ["time", "hydration", "edge-case"]
+    },
+    {
+      "id": "feed-content-safety",
+      "title": "Preserve useful feed content safely",
+      "request": "Improve feed importing so valid RSS, Atom, and JSON Feed content remains useful while unsafe publisher markup, private image targets, malformed encodings, and oversized responses are rejected safely.",
+      "acceptanceCriteria": [
+        "Only public HTTP(S) destinations are fetched, including redirects and article images.",
+        "Supported content and declared encodings are preserved; malformed input fails without corrupting stored articles.",
+        "Publisher HTML is sanitized before rendering and only safe image URLs are proxied.",
+        "Preserve the existing feed size/item limits and stable article identity behavior."
+      ],
+      "tests": [
+        "tests/feed-download.test.mjs",
+        "tests/rich-content.test.mjs",
+        "tests/feed-html-refresh.test.mjs"
+      ],
+      "tags": ["security", "rss", "atom", "json-feed", "edge-case"]
+    },
+    {
+      "id": "opml-import",
+      "title": "Import nested OPML without duplicates",
+      "request": "Import a Feedly-style OPML file with nested categories and repeated feed URLs. Preserve existing subscriptions, put each feed in the intended folder, reject unsafe URLs, and return a clear result for unauthenticated or invalid uploads.",
+      "acceptanceCriteria": [
+        "Nested categories map to the repository's folder policy and repeated URLs are skipped idempotently.",
+        "Unsupported XML, invalid/credentialed/local URLs, excessive size, and excessive depth are rejected.",
+        "The route uses the authenticated account store and does not import on an anonymous request.",
+        "Keep export/import round-tripping and cross-origin request protection intact."
+      ],
+      "tests": ["tests/opml.test.mjs", "tests/opml-import.test.mjs", "tests/proxy-origin.test.mjs"],
+      "tags": ["import", "security", "edge-case"]
+    },
+    {
+      "id": "refresh-scheduling",
+      "title": "Keep scheduled refresh scoped and coordinated",
+      "request": "Adjust automatic source refresh behavior without causing duplicate work. Honor publisher TTL and UTC skip hints, skip when another worker owns the account lease, and keep a failed source from blocking the rest.",
+      "acceptanceCriteria": [
+        "TTL defaults and minimums remain deterministic, and RSS skip-hour/day values are interpreted in UTC.",
+        "A concurrent worker skips cleanly when the account lock is held and releases its connection.",
+        "Successful refreshes update publisher fields while preserving read, saved, and board state.",
+        "A failure is recorded without marking the source successful or aborting other due sources."
+      ],
+      "tests": [
+        "tests/refresh-worker.test.mjs",
+        "tests/refresh-all.test.mjs",
+        "tests/refresh-status.test.mjs"
+      ],
+      "tags": ["worker", "database-boundary", "failure-isolation"]
+    },
+    {
+      "id": "article-access-boundary",
+      "title": "Keep article access account-scoped",
+      "request": "Change article listing or detail behavior while preserving account isolation. Unauthenticated requests and malformed identifiers must be rejected, and article HTML must be sanitized before it is returned.",
+      "acceptanceCriteria": [
+        "Queries use the authenticated account context and apply filters/cursors without leaking another account's data.",
+        "Article detail is unavailable to anonymous or invalid-ID requests.",
+        "HTML is sanitized before returning the article body.",
+        "Keep local and cross-origin proxy request checks intact."
+      ],
+      "tests": [
+        "tests/article-queries.test.mjs",
+        "tests/local-origin.test.mjs",
+        "tests/proxy-origin.test.mjs"
+      ],
+      "tags": ["security", "authorization", "edge-case"]
+    },
+    {
+      "id": "layered-preference",
+      "title": "Add a preference through the existing layers",
+      "request": "Add a per-account preference that lets readers hide publisher descriptions in the article list. Expose it in Preferences, persist it for the signed-in account, and use a safe default for existing accounts.",
+      "acceptanceCriteria": [
+        "The preference has a validated domain default and invalid input falls back or returns the existing validation error.",
+        "The application workflow uses an injected store; PostgreSQL and Next.js remain outside domain/application modules.",
+        "The account preference is persisted and reflected in the reader UI after reload.",
+        "Add tests for default, invalid input, persistence/API behavior, and the UI control."
+      ],
+      "tests": ["tests/article-overlay.test.mjs", "tests/article-queries.test.mjs"],
+      "architecture": true,
+      "tags": ["convention", "domain", "application", "persistence"]
+    }
+  ]
+}
