@@ -53,6 +53,16 @@ const feedIngestionStore = load('../lib/infrastructure/postgres/stores/feed-inge
   '@/lib/domain/subscription': subscription,
   '@/lib/infrastructure/postgres/persistence/feed-refresh': persistence,
 });
+const preferences = load('../lib/domain/preferences.ts', {});
+const managePreferences = load('../lib/application/manage-preferences.ts', {
+  '../domain/preferences': preferences,
+});
+const preferencesStore = load('../lib/infrastructure/postgres/stores/reader-preferences-store.ts', {
+  'server-only': {},
+  '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
+  '@/lib/infrastructure/postgres/transaction': transaction,
+  '@/lib/domain/preferences': preferences,
+});
 const articleSelection = load('../lib/infrastructure/postgres/queries/article-selection.ts', {
   'server-only': {},
 });
@@ -107,8 +117,8 @@ const preferencesRoute = load('../app/api/preferences/route.ts', {
   '@/lib/infrastructure/auth/user-database': {
     userDatabase: async () => (preferencesUser ? { user: { id: preferencesUser } } : null),
   },
-  '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
-  '@/app/preferences': require('../app/preferences.ts'),
+  '@/lib/application/manage-preferences': managePreferences,
+  '@/lib/infrastructure/postgres/stores/reader-preferences-store': preferencesStore,
 });
 const savePreferences = (body) =>
   preferencesRoute.POST(
