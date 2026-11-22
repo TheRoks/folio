@@ -5,7 +5,7 @@ import type {
   ScheduledRefreshStore,
 } from '@/lib/application/refresh-due-sources';
 import type { PublisherFeed } from '@/lib/contracts/publisher-feed';
-import { persistFeedRefresh } from '../persistence/feed-refresh';
+import { persistFeedRefresh } from '../persistence/feed-refresh.ts';
 import { recordRefreshFailure } from '../refresh-failure-store.mjs';
 
 const lockDurationMs = 15 * 60 * 1000;
@@ -32,7 +32,6 @@ async function withUserTransaction<T>(
   }
 }
 
-/** PostgreSQL adapter for due refreshes, shared by the route and scheduled worker. */
 export function createPostgresScheduledRefreshStore(pool: Pool): ScheduledRefreshStore {
   return {
     async withAccountRefreshLock(userId, work) {

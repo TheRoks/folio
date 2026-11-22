@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import { postgresPool } from '@/lib/infrastructure/postgres/database';
 import { supportsAuthRuntime } from './runtime';
 
-// Keep local origin checks separate from the supported auth runtimes. Auth is
-// enabled locally and on Vercel production; Vercel preview deployments stay off.
 export const localMode = () => process.env.NODE_ENV === 'development';
 export const configured = () =>
   Boolean(
@@ -19,8 +17,6 @@ export const configured = () =>
     process.env['GOOGLE_CLIENT_SECRET'],
   );
 function createAuth() {
-  // Detect inherited environment variables silently overriding .env.local.
-  // Log only the comparison result, never credential values.
   try {
     const file = parseEnv(readFileSync(join(process.cwd(), '.env.local'), 'utf8'));
     const same =

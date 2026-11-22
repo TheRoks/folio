@@ -1,7 +1,6 @@
 import type { PublisherFeed } from '../contracts/publisher-feed';
 import { normalizeSubscriptionUrl, type SubscriptionUrl } from '../domain/subscription.ts';
 
-/** A user's subscription is the application concept; the feed document is publisher data. */
 export interface SubscriptionIngestionStore {
   findSubscriptionUrl(subscriptionId: string): Promise<SubscriptionUrl | null>;
   addSubscriptionAndRefresh(
@@ -29,7 +28,6 @@ export type RefreshSubscriptionDependencies = {
   now?: () => Date;
 };
 
-/** Shared refresh orchestration used by both interactive and scheduled refreshes. */
 export async function refreshSubscription(
   subscription: { id: string; url: string },
   dependencies: RefreshSubscriptionDependencies,
@@ -43,7 +41,6 @@ export async function refreshSubscription(
   return { count: feed.items.length, truncated: feed.truncated };
 }
 
-/** Adds a subscription or refreshes an existing one for a validated command. */
 export async function ingestSubscription(
   command: SubscriptionIngestionCommand,
   dependencies: SubscriptionIngestionDependencies,

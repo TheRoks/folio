@@ -69,12 +69,12 @@ const get = (url, _options, callback) => {
 };
 const parser = load('../lib/infrastructure/publisher-feeds/rss-atom-parser.ts', {
   './article-image.ts': require('../lib/infrastructure/publisher-feeds/article-image.ts'),
-  '../../html-entities.ts': require('../lib/infrastructure/content/html-entities.ts'),
+  '../content/html-entities.ts': require('../lib/infrastructure/content/html-entities.ts'),
   'rss-parser': require('rss-parser'),
 });
 const jsonParser = load('../lib/infrastructure/publisher-feeds/json-feed-parser.ts', {
   './article-image.ts': require('../lib/infrastructure/publisher-feeds/article-image.ts'),
-  '../../html-entities.ts': require('../lib/infrastructure/content/html-entities.ts'),
+  '../content/html-entities.ts': require('../lib/infrastructure/content/html-entities.ts'),
   '../../contracts/publisher-feed': require('../lib/contracts/publisher-feed.ts'),
   'node:crypto': require('node:crypto'),
 });

@@ -57,6 +57,7 @@ export type ArticleListFilters = {
   query?: string;
   category?: string;
   since?: string;
+  todaySince?: string;
   cursor?: string;
 };
 
@@ -64,5 +65,6 @@ export type ArticleList = {
   articles: Article[];
   total: number;
   counts: { feed_id: string; count: number }[];
+  todayUnreadTotal: number;
   nextCursor: string | null;
 };

@@ -1,4 +1,3 @@
-/** Normalized publisher data produced by the RSS, Atom, and JSON Feed adapters. */
 export type PublisherArticle = {
   external_id: string;
   title: string;

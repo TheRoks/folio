@@ -1,7 +1,6 @@
 import 'server-only';
 import type { Pool, PoolClient } from 'pg';
 
-/** Runs a unit of work with the selected user's PostgreSQL RLS context. */
 export async function withUserTransaction<T>(
   pool: Pool,
   userId: string,

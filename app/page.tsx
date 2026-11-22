@@ -56,6 +56,7 @@ async function ReaderPage({ searchParams }: { searchParams: Promise<{ error?: st
     view: initialView.type,
     status,
     sort: preferencesForStart.sort,
+    todaySince: startOfDayInTimeZone(new Date(), timezone),
     ...(initialView.id ? { id: initialView.id } : {}),
     ...(initialView.type === 'today' ? { since: startOfDayInTimeZone(new Date(), timezone) } : {}),
   };
@@ -64,7 +65,6 @@ async function ReaderPage({ searchParams }: { searchParams: Promise<{ error?: st
     try {
       initialListing = await getArticleList(user.id, initialFilters, postgresPool());
     } catch {
-      // The client request path remains available if the initial list query fails.
       console.error('[folio] Could not render the initial article list.');
     }
   }

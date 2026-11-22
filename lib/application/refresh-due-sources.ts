@@ -1,6 +1,6 @@
 import type { PublisherFeed } from '../contracts/publisher-feed';
 import type { RefreshSubscriptionDependencies } from './feed-ingestion';
-import { refreshSubscription } from './feed-ingestion';
+import { refreshSubscription } from './feed-ingestion.ts';
 
 export type RefreshScope = { type: 'all' } | { type: 'feed' | 'folder'; id: string };
 
@@ -64,7 +64,6 @@ function recentFailure(value: string | Date | null | undefined, now: Date): bool
   return Number.isFinite(failedAt) && now.getTime() - failedAt < retryDelayMs;
 }
 
-/** Publisher refresh policy: honor RSS TTL/skip hints, with a one-hour default and 15-minute floor. */
 export function isRefreshDue(
   source: Pick<RefreshCandidate, 'last_refreshed_at' | 'channel_metadata'>,
   now = new Date(),
@@ -90,7 +89,6 @@ export function isRefreshDue(
   return !Number.isFinite(refreshedAt) || now.getTime() - refreshedAt >= ttlMinutes * 60_000;
 }
 
-/** Checks only sources relevant to the active view and refreshes due ones without blocking readers. */
 export async function refreshDueSources(
   store: ScheduledRefreshStore,
   userId: string,
@@ -132,9 +130,7 @@ export async function refreshDueSources(
           options.failedAt?.set(source.id, startedAt.getTime());
           try {
             await store.recordFailure(userId, source.id, error, startedAt);
-          } catch {
-            // A source failure should not stop other due sources from refreshing.
-          }
+          } catch {}
         }
       }
     };

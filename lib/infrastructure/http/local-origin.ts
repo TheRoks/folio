@@ -1,6 +1,3 @@
-/** Validate the browser-facing host and origin against the configured local app URL.
- * Next.js may construct request.nextUrl using an internal hostname instead of Host.
- */
 export function localRequestAllowed(
   configuredUrl: string | undefined,
   host: string | null,

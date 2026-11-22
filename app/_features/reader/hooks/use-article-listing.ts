@@ -41,10 +41,12 @@ export function useArticleListing({
       const params = new URLSearchParams({ view: view.type, status, sort, q: query });
       if (category.trim()) params.set('category', category.trim());
       if (view.id) params.set('id', view.id);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todaySince = today.toISOString();
+      params.set('todaySince', todaySince);
       if (view.type === 'today') {
-        const day = new Date();
-        day.setHours(0, 0, 0, 0);
-        params.set('since', day.toISOString());
+        params.set('since', todaySince);
       }
       if (cursor) params.set('cursor', cursor);
       return `/api/articles?${params}`;
@@ -56,8 +58,10 @@ export function useArticleListing({
     latestList.current = key;
     const changedServerListing = initialListingRef.current !== initialListing;
     initialListingRef.current = initialListing;
+    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const timezoneMatches =
-      view.type !== 'today' || initialTimeZone === Intl.DateTimeFormat().resolvedOptions().timeZone;
+      (initialTimeZone ?? 'UTC') === browserTimeZone &&
+      initialListing?.todayUnreadTotal !== undefined;
     if (initialListing && initialListingKey === key && revision === 0 && timezoneMatches) {
       if (changedServerListing) setListing({ ...initialListing, key });
       return;

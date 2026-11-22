@@ -7,7 +7,6 @@ export interface ReaderPreferencesStore {
   update(userId: string, key: keyof Preferences, value: unknown): Promise<Preferences>;
 }
 
-/** Validates preference commands and delegates account-specific persistence. */
 export async function manageReaderPreferences(
   userId: string,
   input: unknown,

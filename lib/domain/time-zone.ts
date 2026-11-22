@@ -17,7 +17,6 @@ export function isValidTimeZone(timeZone?: string | null): timeZone is string {
   }
 }
 
-/** Returns midnight for the date containing `now` in the requested IANA time zone. */
 export function startOfDayInTimeZone(now: Date, requestedTimeZone?: string | null) {
   const timeZone = isValidTimeZone(requestedTimeZone) ? requestedTimeZone : 'UTC';
 
@@ -37,8 +36,6 @@ export function startOfDayInTimeZone(now: Date, requestedTimeZone?: string | nul
   const localMidnightAsUtc = Date.UTC(date.year, date.month - 1, date.day);
   let result = localMidnightAsUtc;
 
-  // Resolve the zone offset from the formatted wall time. A second pass handles
-  // the offset change at daylight-saving boundaries without a timezone library.
   for (let attempt = 0; attempt < 3; attempt++) {
     const local = partsAt(formatter, new Date(result));
     const representedAsUtc = Date.UTC(

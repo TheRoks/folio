@@ -38,7 +38,6 @@ function requireName(value: unknown): string {
   return name;
 }
 
-/** Parses an external reader command into a validated application command. */
 export function parseReaderAction(input: unknown): ReaderAction {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new Error('Invalid action request.');

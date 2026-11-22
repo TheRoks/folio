@@ -1,6 +1,5 @@
 import sanitizeHtml from 'sanitize-html';
 
-/** Only return bounded HTTP(S) URLs; the image proxy validates the destination at fetch time. */
 export function articleImageUrl(value: unknown, base: string): string | null {
   if (typeof value !== 'string' || !value.trim() || value.length > 2048) return null;
   try {
@@ -16,7 +15,6 @@ export function articleImageUrl(value: unknown, base: string): string | null {
   }
 }
 
-/** Find the first usable embedded image without running publisher HTML in the browser. */
 export function imageFromArticleHtml(html: string | null | undefined, base: string): string | null {
   if (!html) return null;
   let found: string | null = null;

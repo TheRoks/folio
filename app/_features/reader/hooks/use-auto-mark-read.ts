@@ -68,6 +68,11 @@ export function useAutoMarkRead({
               const changed = current.articles.filter(
                 (item) => batch.includes(item.id) && !item.is_read,
               );
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const changedToday = changed.filter(
+                (item) => Date.parse(item.published_at) >= today.getTime(),
+              ).length;
               const counts = current.counts.map((count) => ({
                 ...count,
                 count: Math.max(
@@ -78,6 +83,7 @@ export function useAutoMarkRead({
               return {
                 ...current,
                 counts,
+                todayUnreadTotal: Math.max(0, current.todayUnreadTotal - changedToday),
                 articles: current.articles.map((item) =>
                   batch.includes(item.id) ? { ...item, is_read: true } : item,
                 ),

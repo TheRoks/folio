@@ -3,7 +3,6 @@ type ReaderDateOptions = {
   timeZone?: string;
 };
 
-/** Stable date output for server rendering and browser hydration. */
 export function formatReaderDate(value: string, options: ReaderDateOptions = {}): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date unknown';

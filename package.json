@@ -12,7 +12,7 @@
     "db:migrate:auth": "node scripts/migrate-auth.mjs",
     "db:verify": "node scripts/verify-db.mjs",
     "typecheck": "next typegen && tsc --noEmit -p tsconfig.typecheck.json",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node scripts/lint-non-js-comments.mjs && eslint . --max-warnings 0",
     "test:opml": "node --experimental-strip-types --test tests/opml.test.mjs tests/opml-import.test.mjs tests/local-origin.test.mjs tests/proxy-origin.test.mjs",
     "test:content": "node --experimental-strip-types --test tests/rich-content.test.mjs tests/feed-download.test.mjs tests/feed-html-refresh.test.mjs tests/article-overlay.test.mjs tests/article-queries.test.mjs tests/time-zone.test.mjs",
     "test:auth-runtime": "node --experimental-strip-types --test tests/auth-runtime.test.mjs",
