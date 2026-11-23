@@ -168,26 +168,11 @@ function SourceProcessing({ today }: { today: boolean }) {
   return (
     <div className="source-processing" role="status" aria-live="polite">
       <div className="source-processing-art" aria-hidden="true">
-        <span className="source-processing-orbit source-processing-orbit-outer">
-          <span />
-        </span>
-        <span className="source-processing-orbit source-processing-orbit-inner">
-          <span />
-        </span>
-        <span className="source-processing-story source-processing-story-one">
-          <BookOpen size={13} />
-        </span>
-        <span className="source-processing-story source-processing-story-two">
-          <BookOpen size={11} />
-        </span>
         <span className="source-processing-core">
-          <Rss size={18} />
+          <BookOpen size={19} />
         </span>
       </div>
       <div className="source-processing-copy">
-        <span className="source-processing-eyebrow">
-          <span aria-hidden="true" /> FOLIO · LIVE EDITION
-        </span>
         <h2>{today ? 'Gathering today’s stories' : 'Gathering new stories'}</h2>
         <p>Checking your sources for new articles. They’ll appear here as soon as they’re ready.</p>
         <span className="source-processing-track" aria-hidden="true">
