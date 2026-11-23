@@ -289,7 +289,10 @@ export function ReaderSourceOrganizer({
         <span>Stories published in the last 30 days</span>
       </div>
       <div className="organizer-table-wrap">
-        <table className="organizer-table">
+        <table
+          className="organizer-table"
+          aria-label="Sources with folders, recent activity, latest story, and actions"
+        >
           <thead>
             <tr>
               <th className="organizer-check-cell">
@@ -303,9 +306,15 @@ export function ReaderSourceOrganizer({
                 />
               </th>
               <th scope="col">Source</th>
-              <th scope="col">Folder</th>
-              <th scope="col">Stories / 30 days</th>
-              <th scope="col">Latest story</th>
+              <th className="organizer-mobile-hidden" scope="col">
+                Folder
+              </th>
+              <th className="organizer-mobile-hidden" scope="col">
+                Stories / 30 days
+              </th>
+              <th className="organizer-mobile-hidden" scope="col">
+                Latest story
+              </th>
               <th className="organizer-row-actions" scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -314,6 +323,10 @@ export function ReaderSourceOrganizer({
           <tbody>
             {filteredFeeds.map((feed) => {
               const rowEdit = editing?.type === 'feed' && editing.id === feed.id ? editing : null;
+              const folderName =
+                folders.find((folder) => folder.id === feed.folder_id)?.name ?? 'Unfiled';
+              const storyCount = feed.stories_last_30_days ?? 0;
+              const latestStory = displayDate(feed.latest_article_at);
               return (
                 <tr key={feed.id}>
                   <td className="organizer-check-cell">
@@ -362,20 +375,27 @@ export function ReaderSourceOrganizer({
                         {feed.refresh_error_code && (
                           <em className="organizer-status">Unreachable</em>
                         )}
+                        <div className="organizer-mobile-details">
+                          <span>
+                            <strong>Folder</strong> {folderName}
+                          </span>
+                          <span>
+                            <strong>Stories · 30 days</strong> {storyCount}
+                          </span>
+                          <span>
+                            <strong>Latest story</strong> {latestStory}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td>
-                    <span className="organizer-folder-label">
-                      {folders.find((folder) => folder.id === feed.folder_id)?.name ?? 'Unfiled'}
-                    </span>
+                  <td className="organizer-mobile-hidden">
+                    <span className="organizer-folder-label">{folderName}</span>
                   </td>
-                  <td>
-                    <strong className="organizer-story-count">
-                      {feed.stories_last_30_days ?? 0}
-                    </strong>
+                  <td className="organizer-mobile-hidden">
+                    <strong className="organizer-story-count">{storyCount}</strong>
                   </td>
-                  <td className="organizer-latest-story">{displayDate(feed.latest_article_at)}</td>
+                  <td className="organizer-mobile-hidden organizer-latest-story">{latestStory}</td>
                   <td className="organizer-row-actions">
                     <button
                       type="button"
