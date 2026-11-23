@@ -57,7 +57,7 @@ export const ReaderArticleRow = memo(function ReaderArticleRow({
         <div className="article-copy">
           <div className="article-meta">
             <span className="source-mark">{sourceTitle.slice(0, 1).toUpperCase()}</span>
-            <strong>{sourceTitle}</strong>
+            <strong title={sourceTitle}>{sourceTitle}</strong>
             <span aria-hidden="true">·</span>
             <time dateTime={article.published_at}>
               {article.publisher_published_at === null ? 'Added ' : ''}

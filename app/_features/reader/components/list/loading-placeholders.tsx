@@ -37,11 +37,6 @@ export function ArticleBodyLoading() {
           <span className="loading-shape" />
           <span className="loading-shape medium" />
         </div>
-        <div className="loading-paragraph">
-          <span className="loading-shape" />
-          <span className="loading-shape" />
-          <span className="loading-shape short" />
-        </div>
       </div>
     </div>
   );

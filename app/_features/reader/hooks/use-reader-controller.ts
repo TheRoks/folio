@@ -325,8 +325,10 @@ export function useReaderController({
             feeds: initial.feeds,
             folders: initial.folders,
             busy: readerActions.busy,
+            refreshingFeed: readerActions.refreshingFeed,
             onAction: performAction,
             onAddSource: openAddSource,
+            onRefreshFeed: readerActions.refreshFeed,
             onClose: closeOrganizer,
           },
         }

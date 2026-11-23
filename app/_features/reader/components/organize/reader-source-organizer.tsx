@@ -1,7 +1,17 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { Check, ChevronDown, FolderPlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  FolderPlus,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { FolderType, SubscriptionSummary } from '@/lib/contracts/reader';
 import { ReaderSidebarFeedIcon } from '../navigation/reader-sidebar-feed-icon';
 
@@ -27,15 +37,19 @@ export function ReaderSourceOrganizer({
   feeds,
   folders,
   busy,
+  refreshingFeed,
   onAction,
   onAddSource,
+  onRefreshFeed,
   onClose,
 }: {
   feeds: SubscriptionSummary[];
   folders: FolderType[];
   busy: boolean;
+  refreshingFeed: string | null;
   onAction(action: object): Promise<boolean>;
   onAddSource(): void;
+  onRefreshFeed(feed: SubscriptionSummary): void;
   onClose(): void;
 }) {
   const [query, setQuery] = useState('');
@@ -369,12 +383,38 @@ export function ReaderSourceOrganizer({
                             </button>
                           </form>
                         ) : (
-                          <strong>{feed.title}</strong>
+                          <strong title={feed.title}>{feed.title}</strong>
                         )}
-                        <span>{siteLabel(feed)}</span>
-                        {feed.refresh_error_code && (
-                          <em className="organizer-status">Unreachable</em>
-                        )}
+                        <span title={feed.url}>{siteLabel(feed)}</span>
+                        {feed.refresh_error_code ? (
+                          <div className="organizer-health">
+                            <em
+                              className="organizer-status"
+                              title={
+                                feed.refresh_failed_at
+                                  ? `Last failed: ${displayDate(feed.refresh_failed_at)}`
+                                  : 'The latest refresh failed.'
+                              }
+                            >
+                              Refresh failed
+                            </em>
+                            <button
+                              className="organizer-retry"
+                              type="button"
+                              disabled={busy || refreshingFeed === feed.id}
+                              onClick={() => onRefreshFeed(feed)}
+                            >
+                              <RefreshCw
+                                size={14}
+                                className={refreshingFeed === feed.id ? 'is-spinning' : undefined}
+                                aria-hidden="true"
+                              />
+                              {refreshingFeed === feed.id ? 'Retrying…' : 'Try again'}
+                            </button>
+                          </div>
+                        ) : feed.inactive_for_90_days ? (
+                          <em className="organizer-status is-inactive">No stories in 90+ days</em>
+                        ) : null}
                         <div className="organizer-mobile-details">
                           <span>
                             <strong>Folder</strong> {folderName}

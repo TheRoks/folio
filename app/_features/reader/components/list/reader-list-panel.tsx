@@ -186,6 +186,7 @@ export const ReaderListPanel = memo(function ReaderListPanel({
             hasSelectedFeed={Boolean(selectedFeed)}
             selectedFeedNotRefreshed={Boolean(selectedFeed && !selectedFeed.last_refreshed_at)}
             hasSearchFilters={Boolean(query.trim() || category.trim())}
+            status={status}
             articleLayout={articleLayout}
             selected={selected}
             listing={listing}
