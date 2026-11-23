@@ -11,7 +11,7 @@ export default function SignIn() {
     try {
       const { createAuthClient } = await import('better-auth/react');
       const auth = createAuthClient();
-      const result = await auth.signIn.social({ provider: 'google', callbackURL: '/' });
+      const result = await auth.signIn.social({ provider: 'google', callbackURL: '/reader' });
       if (result.error) throw new Error(result.error.message || 'Sign-in failed.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-in failed.');

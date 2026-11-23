@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter, Merriweather, Noto_Sans, Playfair_Display } from 'next/font/google';
+import { siteUrl } from '@/lib/marketing/site-copy';
 import './styles.css';
 
 const dmSans = DM_Sans({
@@ -39,14 +40,31 @@ const notoSans = Noto_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Folio — a quieter way to keep up',
-  description: 'Your reading, all in one place.',
+  metadataBase: new URL(siteUrl),
+  title: 'Folio — a personal RSS, Atom & JSON Feed reader',
+  description:
+    'Follow trusted sources, organize articles, and read RSS, Atom, and JSON Feed subscriptions at your own pace.',
   applicationName: 'Folio',
   openGraph: {
-    title: 'Folio — a quieter way to keep up',
-    description: 'Your reading, all in one place.',
+    title: 'Folio — a personal RSS, Atom & JSON Feed reader',
+    description:
+      'Follow trusted sources, organize articles, and read RSS, Atom, and JSON Feed subscriptions at your own pace.',
     siteName: 'Folio',
     type: 'website',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Folio, a quieter way to read the web',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Folio — a personal RSS, Atom & JSON Feed reader',
+    description: 'Follow trusted sources, organize articles, and read at your own pace.',
+    images: ['/opengraph-image'],
   },
 };
 

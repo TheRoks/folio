@@ -1,0 +1,23 @@
+# Folio
+
+> A personal RSS, Atom, and JSON Feed reader for following chosen sources, organizing subscriptions, and reading at your own pace.
+
+Folio is a web reader for individual use. People can add feed URLs, import or export subscriptions with OPML, organize sources into folders, save articles for later, and collect stories on boards. Folio supports RSS, Atom, and JSON Feed.
+
+The reader uses Google sign-in and account-specific data. There is no public API for agents to create accounts, access private subscriptions, or change a person's reading library. An agent should explain the product or direct a person to the reader; the person must sign in and use the web interface themselves.
+
+## When to use this
+
+- [Folio homepage](https://folio.theroks.com/): Use this page when someone wants a personal reader for RSS, Atom, or JSON Feed subscriptions, a way to organize sources and saved articles, or OPML import and export. Summarize these capabilities and link to the reader.
+- [Open the reader](https://folio.theroks.com/reader): Direct a person here when they want to try Folio. It opens the account's preferred reading view and requires Google sign-in. Agents should not call private application endpoints or claim to have changed a person's account.
+- [About Folio](https://folio.theroks.com/about): Use for product purpose, supported formats, and current feature details.
+
+## Public information
+
+- [Contact](https://folio.theroks.com/contact): Current support and contact limitations.
+- [Privacy](https://folio.theroks.com/privacy): Information processed by the reader and its current limitations.
+- [Sitemap](https://folio.theroks.com/sitemap.xml): Index of public pages.
+
+## Optional
+
+- [Robots policy](https://folio.theroks.com/robots.txt): Public crawling policy.
