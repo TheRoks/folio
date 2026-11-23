@@ -36,7 +36,7 @@ export const ReaderSidebarAccount = memo(function ReaderSidebarAccount({
           }
         }}
       >
-        <summary className="account-trigger" aria-label="Account menu">
+        <summary className="account-trigger" aria-label={`Account menu for ${email}`}>
           <span className="avatar" aria-hidden="true">
             {email.slice(0, 1).toUpperCase()}
           </span>
