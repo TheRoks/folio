@@ -47,13 +47,15 @@ function compileMarketingPage(path) {
     (name) =>
       name === '@/lib/marketing/site-copy'
         ? { homepageContent, siteUrl, trustPages }
-        : name === 'next/link'
-          ? {
-              __esModule: true,
-              default: ({ href, children, ...props }) =>
-                React.createElement('a', { href, ...props }, children),
-            }
-          : require(name),
+        : name === 'next/headers'
+          ? { headers: async () => new Headers({ 'x-nonce': 'test-nonce' }) }
+          : name === 'next/link'
+            ? {
+                __esModule: true,
+                default: ({ href, children, ...props }) =>
+                  React.createElement('a', { href, ...props }, children),
+              }
+            : require(name),
     component,
     component.exports,
   );
@@ -102,16 +104,18 @@ test('unknown pages keep an HTML 404 and reject unsupported representations', as
   assert.match(unsupported.headers.get('vary') ?? '', /\baccept\b/i);
 });
 
-test('homepage is meaningful in server-rendered HTML and includes product structured data', () => {
+test('homepage is meaningful in server-rendered HTML and includes product structured data', async () => {
   const Page = compileMarketingPage('../app/(marketing)/page.tsx');
-  const markup = renderToStaticMarkup(React.createElement(Page));
+  const markup = renderToStaticMarkup(await Page());
   const visibleText = markup
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&(?:amp|lt|gt|quot|#x27|#39);/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const jsonLd = markup.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  const jsonLd = markup.match(
+    /<script type="application\/ld\+json" nonce="test-nonce">([\s\S]*?)<\/script>/,
+  );
 
   assert.ok(visibleText.length >= 500, `homepage copy was only ${visibleText.length} characters`);
   assert.match(markup, /<h1[^>]*>A quieter way to read the web\.<\/h1>/);
