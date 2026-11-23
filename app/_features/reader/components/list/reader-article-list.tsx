@@ -15,6 +15,7 @@ type ReaderArticleListProps = {
   hasSelectedFeed: boolean;
   selectedFeedNotRefreshed: boolean;
   hasSearchFilters: boolean;
+  status: 'all' | 'unread' | 'read';
   articleLayout: ArticleLayout;
   selected: string | null;
   listing: ListingState | null;
@@ -51,6 +52,7 @@ export const ReaderArticleList = memo(function ReaderArticleList({
   hasSelectedFeed,
   selectedFeedNotRefreshed,
   hasSearchFilters,
+  status,
   articleLayout,
   selected,
   listing,
@@ -124,6 +126,8 @@ export const ReaderArticleList = memo(function ReaderArticleList({
             setCategory('');
             setStatus('all');
           }}
+          onShowAll={() => setStatus('all')}
+          status={status}
           onRefreshFeed={onRefreshFeed}
           refreshingFeed={refreshingFeed}
         />
@@ -191,6 +195,8 @@ function EmptyArticleList({
   selectedFeedNotRefreshed,
   onAddSource,
   onClearFilters,
+  onShowAll,
+  status,
   onRefreshFeed,
   refreshingFeed,
 }: {
@@ -201,6 +207,8 @@ function EmptyArticleList({
   selectedFeedNotRefreshed: boolean;
   onAddSource(): void;
   onClearFilters(): void;
+  onShowAll(): void;
+  status: 'all' | 'unread' | 'read';
   onRefreshFeed(): void;
   refreshingFeed: boolean;
 }) {
@@ -210,24 +218,30 @@ function EmptyArticleList({
       ? 'No matching articles'
       : view.type === 'feed' && selectedFeedNotRefreshed
         ? 'This source has not been refreshed'
-        : view.type === 'saved'
-          ? 'Nothing saved yet'
-          : view.type === 'today'
-            ? 'You’re all caught up'
-            : 'No articles in this view';
+        : status !== 'all'
+          ? status === 'unread'
+            ? 'No unread articles'
+            : 'No read articles'
+          : view.type === 'saved'
+            ? 'Nothing saved yet'
+            : view.type === 'today'
+              ? 'You’re all caught up'
+              : 'No articles in this view';
   const description = !feedsCount
     ? 'Add an RSS, Atom, or JSON Feed source, or import your subscriptions.'
     : query
       ? 'Try a different search or clear your filters.'
       : view.type === 'feed' && selectedFeedNotRefreshed
         ? 'Refresh this source to load its latest articles.'
-        : view.type === 'feed'
-          ? 'There are no articles loaded for this source. You can try refreshing it.'
-          : view.type === 'saved'
-            ? 'Save an article to find it here later.'
-            : view.type === 'today'
-              ? 'There are no articles from today in your library.'
-              : 'Try another view or change the read-status filter.';
+        : status !== 'all'
+          ? 'Show all stories to include both read and unread articles in this view.'
+          : view.type === 'feed'
+            ? 'There are no articles loaded for this source. You can try refreshing it.'
+            : view.type === 'saved'
+              ? 'Save an article to find it here later.'
+              : view.type === 'today'
+                ? 'There are no articles from today in your library.'
+                : 'Try another view or change the read-status filter.';
 
   return (
     <div className="empty">
@@ -240,13 +254,20 @@ function EmptyArticleList({
         <button className="primary" onClick={onAddSource}>
           <Plus size={16} /> Add your first source
         </button>
-      ) : view.type === 'feed' && hasSelectedFeed && !query ? (
+      ) : view.type === 'feed' &&
+        hasSelectedFeed &&
+        !query &&
+        (selectedFeedNotRefreshed || status === 'all') ? (
         <button className="primary" disabled={refreshingFeed} onClick={onRefreshFeed}>
           <RefreshCw size={16} /> {refreshingFeed ? 'Refreshing…' : 'Refresh source'}
         </button>
       ) : query ? (
         <button className="secondary-button" onClick={onClearFilters}>
           Clear filters
+        </button>
+      ) : status !== 'all' ? (
+        <button className="primary empty-show-all" type="button" onClick={onShowAll}>
+          Show all stories
         </button>
       ) : null}
     </div>

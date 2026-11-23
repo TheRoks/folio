@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArticleBodyLoading } from '../list/loading-placeholders';
+import { ArticleRichContent } from './article-rich-content';
 
 export function InlineArticleBody({ id }: { id: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -71,10 +72,7 @@ export function InlineArticleBody({ id }: { id: string }) {
         </p>
       ) : result ? (
         result.content_html ? (
-          <div
-            className="article-rich-content"
-            dangerouslySetInnerHTML={{ __html: result.content_html }}
-          />
+          <ArticleRichContent html={result.content_html} />
         ) : (
           <p className="reading-text">
             {result.content || 'This source did not include article text in its feed.'}

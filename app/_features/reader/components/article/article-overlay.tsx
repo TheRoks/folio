@@ -4,6 +4,7 @@ import { ViewTransition, useEffect, useRef } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ArticleBodyLoading } from '../list/loading-placeholders';
 import { ArticleActions } from './article-actions';
+import { ArticleRichContent } from './article-rich-content';
 import type { Article, FolderType } from '@/lib/contracts/reader';
 import { useReaderDateFormatter } from '../../reader-date-context';
 
@@ -145,9 +146,9 @@ export function ArticleOverlay({
               <div className="overline">
                 THE READING ROOM <span>✳</span>
               </div>
-              <div className="reading-source">
+              <div className="reading-source" title={source}>
                 <span className="source-mark">{source.slice(0, 1).toUpperCase()}</span>
-                {source}
+                <span className="reading-source-name">{source}</span>
                 <span>·</span>
                 <time dateTime={article.published_at}>
                   {article.publisher_published_at === null ? 'Added ' : ''}
@@ -171,10 +172,7 @@ export function ArticleOverlay({
               ) : loading ? (
                 <ArticleBodyLoading />
               ) : article.content_html ? (
-                <div
-                  className="article-rich-content"
-                  dangerouslySetInnerHTML={{ __html: article.content_html }}
-                />
+                <ArticleRichContent html={article.content_html} />
               ) : (
                 <p className="reading-text">
                   {article.content ||
