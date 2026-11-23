@@ -17,10 +17,11 @@
     "test:opml": "node --experimental-strip-types --test tests/opml.test.mjs tests/opml-import.test.mjs tests/local-origin.test.mjs tests/proxy-origin.test.mjs",
     "test:content": "node --experimental-strip-types --test tests/rich-content.test.mjs tests/feed-download.test.mjs tests/feed-html-refresh.test.mjs tests/article-overlay.test.mjs tests/article-queries.test.mjs tests/time-zone.test.mjs",
     "test:auth-runtime": "node --experimental-strip-types --test tests/auth-runtime.test.mjs",
+    "test:agent": "node --experimental-strip-types --test tests/agent-readiness.test.mjs",
     "refresh:worker": "node --experimental-strip-types scripts/refresh-worker.mjs",
     "test:integration": "node --experimental-strip-types --test tests/rss-database.integration.test.mjs tests/mark-read.integration.test.mjs",
     "test:worker": "node --experimental-strip-types --test tests/refresh-worker.test.mjs tests/refresh-all.test.mjs tests/refresh-status.test.mjs",
-    "test": "pnpm test:content && pnpm test:opml && pnpm test:worker && pnpm test:auth-runtime",
+    "test": "pnpm test:agent && pnpm test:content && pnpm test:opml && pnpm test:worker && pnpm test:auth-runtime",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
