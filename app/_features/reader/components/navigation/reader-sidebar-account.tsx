@@ -42,7 +42,7 @@ export const ReaderSidebarAccount = memo(function ReaderSidebarAccount({
           </span>
           <span className="account-text">
             <strong>Your account</strong>
-            <span>{email}</span>
+            <span>{formatEmailForDisplay(email)}</span>
           </span>
           <ChevronDown size={17} aria-hidden="true" />
         </summary>
@@ -67,3 +67,16 @@ export const ReaderSidebarAccount = memo(function ReaderSidebarAccount({
     </div>
   );
 });
+
+function formatEmailForDisplay(email: string) {
+  const separator = email.indexOf('@');
+  if (separator === -1) return email;
+
+  return (
+    <>
+      {email.slice(0, separator)}
+      <wbr />@<wbr />
+      {email.slice(separator + 1)}
+    </>
+  );
+}

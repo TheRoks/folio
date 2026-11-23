@@ -50,7 +50,8 @@ function getSiteFaviconUrl(siteUrl: string | null | undefined) {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
 
     const siteOrigin = url.origin;
-    return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(siteOrigin)}&sz=64`;
+    const faviconUrl = `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(siteOrigin)}&sz=64`;
+    return `/api/article-image?url=${encodeURIComponent(faviconUrl)}`;
   } catch {
     return null;
   }
