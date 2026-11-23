@@ -31,6 +31,9 @@ const readerDateContext = { useReaderDateFormatter: () => () => 'Jan 1' };
 const placeholders = compileComponent(
   '../app/_features/reader/components/list/loading-placeholders.tsx',
 );
+const articleRichContent = compileComponent(
+  '../app/_features/reader/components/article/article-rich-content.tsx',
+);
 const articleBoardMenu = compileComponent(
   '../app/_features/reader/components/article/article-board-menu.tsx',
 );
@@ -43,6 +46,7 @@ const articleOverlay = compileComponent(
   {
     '../list/loading-placeholders': placeholders,
     './article-actions': articleActions,
+    './article-rich-content': articleRichContent,
     '../../reader-date-context': readerDateContext,
   },
 );
