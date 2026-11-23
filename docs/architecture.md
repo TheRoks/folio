@@ -21,7 +21,7 @@ Use `Subscription` in domain and application code. Keep database and client cont
 | `lib/application`    | User workflows expressed through injected dependencies. No HTTP or SQL.                    | `feed-ingestion.ts`, `import-subscriptions.ts`, `manage-preferences.ts` |
 | `lib/contracts`      | Data shapes crossing application, infrastructure, and reader boundaries.                   | `reader.ts`, `publisher-feed.ts`, `opml.ts`                             |
 | `lib/infrastructure` | Adapters for auth, HTTP, content formats, and PostgreSQL. Maps external data to contracts. | `publisher-feeds/*`, `opml/*`, `postgres/*`                             |
-| `app`                | Next.js composition root, routes, pages, and reader presentation.                          | `app/api/**`, `app/page.tsx`, `app/_features/reader/**`                 |
+| `app`                | Next.js composition root, routes, pages, and reader presentation.                          | `app/api/**`, `app/(reader)/**`, `app/_features/reader/**`              |
 | `scripts`            | Scheduled and operator entry points. Compose application workflows with adapters.          | `refresh-worker.mjs`, `refresh-all.mjs`                                 |
 
 The dependency direction is:
@@ -37,6 +37,8 @@ All runtime and operator connections use the PostgreSQL wire protocol through `D
 Domain and application code should not import from `app`, Next.js, or a database driver. Keep SQL query services and transaction mechanics in `lib/infrastructure/postgres`; query services return contract/read-model data and do not need to construct write-side aggregates.
 
 Keep Next.js route entry points and convention files at the `app` boundary. Group a bounded context's UI adapter under `app/_features/<context>` and import its public entry point from the route page. The underscore-prefixed folder is private to routing and does not add a URL segment. UI state in these folders is presentation state; domain rules and domain models remain in `lib/domain`.
+
+Reader locations use explicit App Router pages under the `(reader)` route group for Today, All, Read later, sources, folders, boards, source management, and article overlays. The server `app/(reader)/layout.tsx` loads the account bootstrap inside a `Suspense` boundary and mounts the reader shell once. Next.js preserves this shared layout across sibling route navigation, so the sidebar, top bar, and reader state stay mounted. Route pages are URL slots; the reader controller derives the active view from the pathname, and `hooks/use-article-listing.ts` reloads only the article list through the account-scoped API. `app/_features/reader/server/load-reader-bootstrap.ts` loads authenticated collections, preferences, and timezone for the shared shell. `lib/infrastructure/postgres/queries/reader-article-detail.ts` supplies the article detail API. Cache Components and Partial Prefetching are enabled in `next.config.ts`; they improve prerendering and prefetch behavior, while the shared layout provides state preservation. The global root layout owns document metadata, fonts, and styles. `Reader` delegates state and event coordination to `hooks/use-reader-controller.ts` and renders the resulting model through `reader-workspace.tsx`.
 
 ## Important write rules
 
