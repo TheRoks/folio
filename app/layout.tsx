@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter, Merriweather, Noto_Sans, Playfair_Display } from 'next/font/google';
-import { Suspense } from 'react';
+import { headers } from 'next/headers';
 import { siteUrl } from '@/lib/marketing/site-copy';
 import { ThemeInitScript } from './_features/security/theme-init-script';
 import './styles.css';
+
+export const instant = false;
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -77,7 +79,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce');
+
   return (
     <html
       lang="en"
@@ -85,9 +89,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       className={`${dmSans.variable} ${playfairDisplay.variable} ${merriweather.variable} ${inter.variable} ${notoSans.variable}`}
     >
       <head>
-        <Suspense fallback={null}>
-          <ThemeInitScript />
-        </Suspense>
+        <ThemeInitScript nonce={nonce} />
       </head>
       <body>{children}</body>
     </html>
