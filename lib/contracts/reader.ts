@@ -42,6 +42,31 @@ export type Article = {
   is_read: boolean;
   is_saved: boolean;
 };
+
+export type ReaderArticleDetail = Omit<
+  Article,
+  | 'content'
+  | 'content_html'
+  | 'author'
+  | 'categories'
+  | 'comments_url'
+  | 'source_name'
+  | 'source_url'
+  | 'enclosure_url'
+  | 'enclosure_type'
+  | 'enclosure_length'
+> & {
+  content: string | null;
+  content_html: string | null;
+  author: string | null;
+  categories: { name: string; domain: string | null }[];
+  comments_url: string | null;
+  source_name: string | null;
+  source_url: string | null;
+  enclosure_url: string | null;
+  enclosure_type: string | null;
+  enclosure_length: number | null;
+};
 export type Data = {
   feeds: SubscriptionSummary[];
   folders: FolderType[];

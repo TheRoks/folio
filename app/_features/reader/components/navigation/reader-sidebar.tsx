@@ -1,11 +1,13 @@
 'use client';
 
 import { memo, useMemo } from 'react';
+import Link from 'next/link';
 import { Plus, Rss, X } from 'lucide-react';
 import type { ReaderSidebarProps } from './reader-sidebar-types';
 import { ReaderSidebarPrimaryNav } from './reader-sidebar-primary-nav';
 import { ReaderSidebarCollections } from './reader-sidebar-collections';
 import { ReaderSidebarAccount } from './reader-sidebar-account';
+import { readerViewPath } from '../../state/reader-routing';
 
 export const ReaderSidebar = memo(function ReaderSidebar({
   initial,
@@ -20,7 +22,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
   expandedFolders,
   onToggleFolder,
   onOpenFolder,
-  onNavigate,
+  onRouteLink,
   onMarkRead,
   onAction,
   onRefreshFeed,
@@ -96,9 +98,12 @@ export const ReaderSidebar = memo(function ReaderSidebar({
               <ul>
                 {problemFeeds.map((feed) => (
                   <li key={feed.id}>
-                    <button type="button" onClick={() => onNavigate({ type: 'feed', id: feed.id })}>
+                    <Link
+                      href={readerViewPath({ type: 'feed', id: feed.id }, initial)}
+                      onClick={onRouteLink}
+                    >
                       {feed.title}
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -109,7 +114,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
             listing={listing}
             busy={busy}
             markReadNav={preferences.markReadNav}
-            onNavigate={onNavigate}
+            onRouteLink={onRouteLink}
             onMarkRead={onMarkRead}
           />
           <ReaderSidebarCollections
@@ -121,7 +126,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
             expandedFolders={expandedFolders}
             onToggleFolder={onToggleFolder}
             onOpenFolder={onOpenFolder}
-            onNavigate={onNavigate}
+            onRouteLink={onRouteLink}
             onMarkRead={onMarkRead}
             onAction={onAction}
             onRefreshFeed={onRefreshFeed}

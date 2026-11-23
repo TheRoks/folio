@@ -11,14 +11,14 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
   listing,
   busy,
   markReadNav,
-  onNavigate,
+  onRouteLink,
   onMarkRead,
 }: {
   view: ReaderView;
   listing: ListingState | null;
   busy: boolean;
   markReadNav: boolean;
-  onNavigate(view: ReaderView): void;
+  onRouteLink(): void;
   onMarkRead(view: ReaderView): void;
 }) {
   const totalUnread = listing?.counts.reduce((total, item) => total + item.count, 0) ?? 0;
@@ -28,34 +28,37 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
       <div className="side-label">YOUR READING</div>
       <ReaderSidebarNavItem
         target={{ type: 'today' }}
+        href="/today"
         label="Today"
         icon={<Inbox size={17} />}
         unread={listing?.todayUnreadTotal ?? 0}
         active={view.type === 'today'}
         busy={busy}
         markReadNav={markReadNav}
-        onNavigate={onNavigate}
+        onRouteLink={onRouteLink}
         onMarkRead={onMarkRead}
       />
       <ReaderSidebarNavItem
         target={{ type: 'all' }}
+        href="/all"
         label="All articles"
         icon={<Archive size={17} />}
         unread={totalUnread}
         active={view.type === 'all'}
         busy={busy}
         markReadNav={markReadNav}
-        onNavigate={onNavigate}
+        onRouteLink={onRouteLink}
         onMarkRead={onMarkRead}
       />
       <ReaderSidebarNavItem
         target={{ type: 'saved' }}
+        href="/read-later"
         label="Read later"
         icon={<Bookmark size={17} />}
         active={view.type === 'saved'}
         busy={busy}
         markReadNav={markReadNav}
-        onNavigate={onNavigate}
+        onRouteLink={onRouteLink}
         onMarkRead={onMarkRead}
       />
     </>
