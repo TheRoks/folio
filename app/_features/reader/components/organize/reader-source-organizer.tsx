@@ -395,9 +395,7 @@ export function ReaderSourceOrganizer({
                   <td className="organizer-mobile-hidden">
                     <strong className="organizer-story-count">{storyCount}</strong>
                   </td>
-                  <td className="organizer-mobile-hidden organizer-latest-story">
-                    {latestStory}
-                  </td>
+                  <td className="organizer-mobile-hidden organizer-latest-story">{latestStory}</td>
                   <td className="organizer-row-actions">
                     <button
                       type="button"
