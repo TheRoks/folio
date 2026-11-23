@@ -147,6 +147,7 @@ button {
   color: #637069;
   border-radius: 6px;
   font-size: 13px;
+  text-decoration: none;
 }
 .nav-item span:not(.source-dot) {
   overflow: hidden;
@@ -1023,6 +1024,7 @@ p {
   color: inherit;
   font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
 }
 .folder-link span {
   flex: 1;

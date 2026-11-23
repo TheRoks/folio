@@ -124,41 +124,54 @@ test('article list rejects unauthenticated requests and malformed identifiers', 
   assert.equal(auth.queries.length, 0);
 });
 test('article body is fetched for the signed-in user and sanitized before returning', async () => {
-  const filters = [];
-  const db = {
-    from(table) {
-      return {
-        select() {
-          return this;
-        },
-        eq(field, value) {
-          filters.push([table, field, value]);
-          return this;
-        },
-        async single() {
-          return table === 'articles'
-            ? {
-                data: {
-                  content: 'text',
-                  content_html: '<p>story</p>',
-                  url: 'https://example.com/a',
-                  feed_id: folderId,
-                },
-                error: null,
-              }
-            : { data: { url: 'https://example.com/feed' }, error: null };
-        },
-      };
-    },
+  const queries = [];
+  const articleRow = {
+    id: articleId,
+    feed_id: folderId,
+    title: 'A story',
+    url: 'https://example.com/a',
+    excerpt: 'Summary',
+    image_url: null,
+    published_at: new Date('2026-11-16T10:00:00.000Z'),
+    publisher_published_at: null,
+    is_read: true,
+    is_saved: false,
+    content: 'text',
+    content_html: '<p>story</p>',
+    author: null,
+    categories: [],
+    comments_url: null,
+    source_name: null,
+    source_url: null,
+    enclosure_url: null,
+    enclosure_type: null,
+    enclosure_length: null,
+    feed_url: 'https://example.com/feed',
+    feed_site_url: 'https://example.com',
   };
-  const route = load('../app/api/articles/[id]/route.ts', {
-    '@/lib/infrastructure/auth/user-database': {
-      userDatabase: async () => ({ user: { id: 'user-one' }, db }),
+  const client = {
+    async query(sql, args) {
+      queries.push({ sql, args });
+      return sql.includes('FROM articles a') ? { rows: [articleRow] } : { rows: [] };
     },
+    release() {},
+  };
+  const pool = { connect: async () => client };
+  const transaction = load('../lib/infrastructure/postgres/transaction.ts', { 'server-only': {} });
+  const articleDetail = load('../lib/infrastructure/postgres/queries/reader-article-detail.ts', {
+    'server-only': {},
     '@/lib/infrastructure/content/html-entities': require('../lib/infrastructure/content/html-entities.ts'),
     '@/lib/infrastructure/content/rich-content': {
       sanitizeArticleHtml: (html, base) => `${base}:${html}`,
     },
+    '../transaction': transaction,
+  });
+  const route = load('../app/api/articles/[id]/route.ts', {
+    '@/lib/infrastructure/auth/user-database': {
+      userDatabase: async () => ({ user: { id: 'user-one' } }),
+    },
+    '@/lib/infrastructure/postgres/database': { postgresPool: () => pool },
+    '@/lib/infrastructure/postgres/queries/reader-article-detail': articleDetail,
   });
   const response = await route.GET(new Request('http://localhost'), {
     params: Promise.resolve({ id: articleId }),
@@ -166,15 +179,10 @@ test('article body is fetched for the signed-in user and sanitized before return
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.equal((await response.json()).content_html, 'https://example.com/a:<p>story</p>');
-  assert.ok(
-    filters.some(
-      ([table, field, value]) =>
-        table === 'articles' && field === 'user_id' && value === 'user-one',
-    ),
-  );
-  assert.ok(
-    filters.some(
-      ([table, field, value]) => table === 'feeds' && field === 'user_id' && value === 'user-one',
-    ),
-  );
+  assert.ok(queries.some(({ sql }) => sql.includes('a.user_id=$2')));
+  assert.ok(queries.some(({ sql, args }) => sql.includes('set_config') && args[0] === 'user-one'));
+  assert.deepEqual(queries.find(({ sql }) => sql.includes('FROM articles a')).args, [
+    articleId,
+    'user-one',
+  ]);
 });

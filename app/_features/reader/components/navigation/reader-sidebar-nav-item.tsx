@@ -2,41 +2,45 @@
 
 import type { ReactNode } from 'react';
 import { memo } from 'react';
+import Link from 'next/link';
 import type { ReaderView } from '@/lib/contracts/reader';
 
 export const ReaderSidebarNavItem = memo(function ReaderSidebarNavItem({
   target,
+  href,
   label,
   icon,
   unread,
   active,
   busy,
   markReadNav,
-  onNavigate,
+  onRouteLink,
   onMarkRead,
   menu,
 }: {
   target: ReaderView;
+  href: string;
   label: string;
   icon: ReactNode;
   unread?: number;
   active: boolean;
   busy: boolean;
   markReadNav: boolean;
-  onNavigate(target: ReaderView): void;
+  onRouteLink(): void;
   onMarkRead(target: ReaderView): void;
   menu?: ReactNode;
 }) {
   return (
     <div className={`nav-row ${menu ? 'has-source-menu' : ''} ${unread ? 'has-unread' : ''}`}>
-      <button
+      <Link
+        href={href}
         className={`nav-item ${active ? 'active' : ''}`}
         aria-current={active ? 'page' : undefined}
-        onClick={() => onNavigate(target)}
+        onClick={onRouteLink}
       >
         {icon}
         <span>{label}</span>
-      </button>
+      </Link>
       {!!unread &&
         (markReadNav && (target.type === 'feed' || target.type === 'all') ? (
           <button

@@ -15,7 +15,7 @@ export type ReaderSidebarProps = {
   expandedFolders: Set<string>;
   onToggleFolder(id: string): void;
   onOpenFolder(id: string): void;
-  onNavigate(view: ReaderView): void;
+  onRouteLink(): void;
   onMarkRead(view: ReaderView): void;
   onAction(action: object): Promise<boolean>;
   onRefreshFeed(feed: Data['feeds'][number]): void;

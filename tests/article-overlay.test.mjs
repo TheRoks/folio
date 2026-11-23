@@ -78,6 +78,13 @@ const readerArticleList = compileComponent(
 );
 const readerSidebarNavItem = compileComponent(
   '../app/_features/reader/components/navigation/reader-sidebar-nav-item.tsx',
+  {
+    'next/link': {
+      __esModule: true,
+      default: ({ href, children, ...props }) =>
+        React.createElement('a', { href, ...props }, children),
+    },
+  },
 );
 const readerSidebarPrimaryNav = compileComponent(
   '../app/_features/reader/components/navigation/reader-sidebar-primary-nav.tsx',
@@ -87,9 +94,15 @@ const emptyComponent = () => null;
 const readerSidebar = compileComponent(
   '../app/_features/reader/components/navigation/reader-sidebar.tsx',
   {
+    'next/link': {
+      __esModule: true,
+      default: ({ href, children, ...props }) =>
+        React.createElement('a', { href, ...props }, children),
+    },
     './reader-sidebar-primary-nav': { ReaderSidebarPrimaryNav: emptyComponent },
     './reader-sidebar-collections': { ReaderSidebarCollections: emptyComponent },
     './reader-sidebar-account': { ReaderSidebarAccount: emptyComponent },
+    '../../state/reader-routing': { readerViewPath: () => '/all' },
   },
 );
 const readerSidebarAccount = compileComponent(
@@ -195,7 +208,7 @@ const sidebarProps = {
   expandedFolders: new Set(),
   onToggleFolder() {},
   onOpenFolder() {},
-  onNavigate() {},
+  onRouteLink() {},
   onMarkRead() {},
   onAction: async () => true,
   onRefreshFeed() {},
@@ -204,6 +217,7 @@ const sidebarProps = {
   onImportOpml() {},
   onOpenPreferences() {},
   onCreate() {},
+  onOpenOrganizer() {},
 };
 const renderSidebar = (extra = {}) =>
   renderToStaticMarkup(

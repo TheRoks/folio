@@ -1,12 +1,14 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ChevronDown, Folder, FolderPlus, ListFilter, Plus, Search, X } from 'lucide-react';
 import type { Data, ReaderView, SubscriptionSummary } from '@/lib/contracts/reader';
 import type { ReaderSidebarProps } from './reader-sidebar-types';
 import { ReaderSidebarNavItem } from './reader-sidebar-nav-item';
 import { ReaderSidebarFeedIcon } from './reader-sidebar-feed-icon';
 import { ReaderSidebarFeedMenu } from './reader-sidebar-feed-menu';
+import { readerViewPath } from '../../state/reader-routing';
 
 type CollectionProps = Pick<
   ReaderSidebarProps,
@@ -18,7 +20,7 @@ type CollectionProps = Pick<
   | 'expandedFolders'
   | 'onToggleFolder'
   | 'onOpenFolder'
-  | 'onNavigate'
+  | 'onRouteLink'
   | 'onMarkRead'
   | 'onAction'
   | 'onRefreshFeed'
@@ -37,7 +39,7 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
   expandedFolders,
   onToggleFolder,
   onOpenFolder,
-  onNavigate,
+  onRouteLink,
   onMarkRead,
   onAction,
   onRefreshFeed,
@@ -175,17 +177,21 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
                   aria-hidden="true"
                 />
               </button>
-              <button
+              <Link
+                href={readerViewPath({ type: 'folder', id: folder.id }, initial)}
                 className="folder-link"
                 aria-current={selectedFolder ? 'page' : undefined}
-                onClick={() => onOpenFolder(folder.id)}
+                onClick={() => {
+                  onOpenFolder(folder.id);
+                  onRouteLink();
+                }}
               >
                 <Folder size={16} aria-hidden="true" />
                 <span>{folder.name}</span>
                 <small>
                   {sources.length} {sources.length === 1 ? 'source' : 'sources'}
                 </small>
-              </button>
+              </Link>
               {preferences.markReadNav && folderUnread > 0 && (
                 <button
                   className="folder-unread-count"
@@ -208,9 +214,10 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
                       view={view}
                       unread={countFor(feed)}
                       folders={folders}
+                      href={readerViewPath({ type: 'feed', id: feed.id }, initial)}
                       busy={busy}
                       markReadNav={preferences.markReadNav}
-                      onNavigate={onNavigate}
+                      onRouteLink={onRouteLink}
                       onMarkRead={onMarkRead}
                       onAction={onAction}
                       onRefreshFeed={onRefreshFeed}
@@ -247,9 +254,10 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
             view={view}
             unread={countFor(feed)}
             folders={folders}
+            href={readerViewPath({ type: 'feed', id: feed.id }, initial)}
             busy={busy}
             markReadNav={preferences.markReadNav}
-            onNavigate={onNavigate}
+            onRouteLink={onRouteLink}
             onMarkRead={onMarkRead}
             onAction={onAction}
             onRefreshFeed={onRefreshFeed}
@@ -278,12 +286,13 @@ export const ReaderSidebarCollections = memo(function ReaderSidebarCollections({
         <div key={board.id}>
           <ReaderSidebarNavItem
             target={{ type: 'board', id: board.id }}
+            href={readerViewPath({ type: 'board', id: board.id }, initial)}
             label={board.name}
             icon={<FolderPlus size={16} />}
             active={view.type === 'board' && view.id === board.id}
             busy={busy}
             markReadNav={false}
-            onNavigate={onNavigate}
+            onRouteLink={onRouteLink}
             onMarkRead={onMarkRead}
           />
         </div>
@@ -300,9 +309,10 @@ const FeedNavItem = memo(function FeedNavItem({
   view,
   unread,
   folders,
+  href,
   busy,
   markReadNav,
-  onNavigate,
+  onRouteLink,
   onMarkRead,
   onAction,
   onRefreshFeed,
@@ -312,9 +322,10 @@ const FeedNavItem = memo(function FeedNavItem({
   view: ReaderView;
   unread: number;
   folders: Data['folders'];
+  href: string;
   busy: boolean;
   markReadNav: boolean;
-  onNavigate(view: ReaderView): void;
+  onRouteLink(): void;
   onMarkRead(view: ReaderView): void;
   onAction(action: object): Promise<boolean>;
   onRefreshFeed(feed: SubscriptionSummary): void;
@@ -323,6 +334,7 @@ const FeedNavItem = memo(function FeedNavItem({
   return (
     <ReaderSidebarNavItem
       target={{ type: 'feed', id: feed.id }}
+      href={href}
       label={feed.title}
       icon={
         <ReaderSidebarFeedIcon
@@ -334,7 +346,7 @@ const FeedNavItem = memo(function FeedNavItem({
       active={view.type === 'feed' && view.id === feed.id}
       busy={busy}
       markReadNav={markReadNav}
-      onNavigate={onNavigate}
+      onRouteLink={onRouteLink}
       onMarkRead={onMarkRead}
       menu={
         <ReaderSidebarFeedMenu

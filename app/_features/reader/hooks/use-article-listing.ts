@@ -33,7 +33,7 @@ export function useArticleListing({
   );
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
-  const initialListingRef = useRef(initialListing);
+  const lastRequest = useRef<{ key: string; revision: number } | null>(null);
   const latestList = useRef('');
 
   const urlFor = useCallback(
@@ -55,15 +55,25 @@ export function useArticleListing({
   );
 
   useEffect(() => {
+    const previousRequest = lastRequest.current;
+    lastRequest.current = { key, revision };
     latestList.current = key;
-    const changedServerListing = initialListingRef.current !== initialListing;
-    initialListingRef.current = initialListing;
     const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const timezoneMatches =
       (initialTimeZone ?? 'UTC') === browserTimeZone &&
       initialListing?.todayUnreadTotal !== undefined;
-    if (initialListing && initialListingKey === key && revision === 0 && timezoneMatches) {
-      if (changedServerListing) setListing({ ...initialListing, key });
+    const returnedToAnInitialList =
+      previousRequest?.key !== undefined && previousRequest.key !== key;
+    const changedAfterInitialList =
+      previousRequest?.revision !== undefined && previousRequest.revision !== revision;
+    if (
+      initialListing &&
+      initialListingKey === key &&
+      revision === 0 &&
+      timezoneMatches &&
+      !returnedToAnInitialList &&
+      !changedAfterInitialList
+    ) {
       return;
     }
 
@@ -96,7 +106,7 @@ export function useArticleListing({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [initialListing, initialListingKey, initialTimeZone, key, query, revision, view.type, urlFor]);
+  }, [initialListing, initialListingKey, initialTimeZone, key, query, revision, urlFor]);
 
   const filtered = useMemo(() => (listing?.key === key ? listing.articles : []), [listing, key]);
 
