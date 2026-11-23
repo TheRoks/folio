@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter, Merriweather, Noto_Sans, Playfair_Display } from 'next/font/google';
+import { Suspense } from 'react';
 import { siteUrl } from '@/lib/marketing/site-copy';
+import { ThemeInitScript } from './_features/security/theme-init-script';
 import './styles.css';
 
 const dmSans = DM_Sans({
@@ -83,12 +85,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       className={`${dmSans.variable} ${playfairDisplay.variable} ${merriweather.variable} ${inter.variable} ${notoSans.variable}`}
     >
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var t=localStorage.getItem('folio:theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z)document.cookie='folio_timezone='+encodeURIComponent(z)+'; Path=/; Max-Age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch(e){}",
-          }}
-        />
+        <Suspense fallback={null}>
+          <ThemeInitScript />
+        </Suspense>
       </head>
       <body>{children}</body>
     </html>
