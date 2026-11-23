@@ -22,6 +22,8 @@ Folio is a personal RSS, Atom, and JSON Feed reader. It uses Next.js 16 App Rout
 
 Read [docs/architecture.md](docs/architecture.md) for domain language, dependency direction, and write invariants. Read [README.md](README.md) for local setup, OAuth/database configuration, product behavior, and security limitations.
 
+For UI work, follow [DESIGN.md](DESIGN.md) for the palette, typography, layout, and component rules.
+
 Before editing, inspect `git status` and preserve existing staged, unstaged, and untracked work. Add business rules to the domain/application layers and keep SQL and provider-specific parsing at infrastructure boundaries. Keep database reads/writes account-scoped; publisher HTML is untrusted and must be sanitized before display. Do not add an AI/model dependency for ordinary reader behavior.
 
 ## Commands
