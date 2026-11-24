@@ -3123,6 +3123,14 @@ body {
   align-items: center;
   gap: 8px;
   margin-top: 18px;
+  position: relative;
+  z-index: 3;
+}
+.reader-control-menus {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .controls .search {
   flex: 1;
@@ -3175,6 +3183,7 @@ body {
   position: absolute;
   top: calc(100% + 7px);
   right: 0;
+  z-index: 5;
   display: grid;
   width: min(320px, calc(100vw - 40px));
   gap: 14px;
@@ -3251,6 +3260,7 @@ body {
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
+  z-index: 5;
   width: 260px;
   padding: 8px;
   background: var(--paper);
@@ -3445,7 +3455,35 @@ body {
 }
 @media (max-width: 760px) {
   .view-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 10px;
     margin-top: 14px;
+  }
+  .view-options > .mark-all-button,
+  .view-options > .mark-all-menu {
+    justify-self: start;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .controls .search {
+    width: 100%;
+  }
+  .reader-control-menus {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .view-switcher > summary,
+  .reader-filters > summary {
+    min-height: 44px;
+  }
+  .view-menu {
+    right: auto;
+    left: 0;
   }
   .article-layout-magazine .article-open .thumb,
   .article-layout-article .article-open .thumb {
