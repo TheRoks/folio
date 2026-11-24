@@ -99,48 +99,6 @@ export function ReaderListControls({
           disabled={busy}
           onMark={(days) => void markScope(view, days, true)}
         />
-        <details
-          ref={layoutMenu}
-          className="view-switcher"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && layoutMenu.current?.open) {
-              layoutMenu.current.open = false;
-              layoutMenu.current.querySelector('summary')?.focus();
-            }
-          }}
-        >
-          <summary aria-label="Change article view" title="Change article view">
-            <Rows3 size={17} />
-            <span>View</span>
-            <ChevronDown size={14} />
-          </summary>
-          <div className="view-menu">
-            <p>Change view</p>
-            <fieldset>
-              <legend className="visually-hidden">Article view</legend>
-              {articleLayouts.map((option) => (
-                <label
-                  key={option.value}
-                  className={`view-option ${articleLayout === option.value ? 'selected' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="article-layout"
-                    value={option.value}
-                    checked={articleLayout === option.value}
-                    onChange={() => changeLayout(option.value)}
-                  />
-                  <option.icon size={18} aria-hidden="true" />
-                  <span>
-                    <strong>{option.label}</strong>
-                    <small>{option.description}</small>
-                  </span>
-                  {articleLayout === option.value && <Check size={16} aria-hidden="true" />}
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        </details>
       </div>
       <div className="controls">
         <label className="search">
@@ -152,74 +110,129 @@ export function ReaderListControls({
             aria-label="Search articles"
           />
         </label>
-        <details
-          ref={filtersMenu}
-          className="reader-filters"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && filtersMenu.current?.open) {
-              filtersMenu.current.open = false;
-              filtersMenu.current.querySelector('summary')?.focus();
-            }
-          }}
-        >
-          <summary
-            aria-label={activeFilterCount ? `Filters, ${activeFilterCount} active` : 'Filters'}
+        <div className="reader-control-menus">
+          <details
+            ref={layoutMenu}
+            className="view-switcher"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && layoutMenu.current?.open) {
+                layoutMenu.current.open = false;
+                layoutMenu.current.querySelector('summary')?.focus();
+              }
+            }}
           >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="reader-filter-count" aria-hidden="true">
-                {activeFilterCount}
-              </span>
-            )}
-            <ChevronDown size={14} aria-hidden="true" />
-          </summary>
-          <div className="reader-filter-menu">
-            <label className="reader-filter-field">
-              <span>Category</span>
-              <input
-                type="search"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                placeholder="Any category"
-              />
-            </label>
-            <label className="reader-filter-field">
-              <span>Read status</span>
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value as ArticleListFilters['status'])}
-              >
-                <option value="all">All articles</option>
-                <option value="unread">Unread</option>
-                <option value="read">Read</option>
-              </select>
-            </label>
-            <label className="reader-filter-field">
-              <span>Sort</span>
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value as Preferences['sort'])}
-              >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
-            </label>
-            {activeFilterCount > 0 && (
-              <button
-                className="reader-filter-clear"
-                type="button"
-                onClick={() => {
-                  setCategory('');
-                  setStatus('all');
-                  setSort('newest');
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        </details>
+            <summary
+              aria-label="Change article view"
+              title="Change article view"
+              onClick={() => {
+                if (filtersMenu.current?.open) filtersMenu.current.open = false;
+              }}
+            >
+              <Rows3 size={17} />
+              <span>View</span>
+              <ChevronDown size={14} />
+            </summary>
+            <div className="view-menu">
+              <p>Change view</p>
+              <fieldset>
+                <legend className="visually-hidden">Article view</legend>
+                {articleLayouts.map((option) => (
+                  <label
+                    key={option.value}
+                    className={`view-option ${articleLayout === option.value ? 'selected' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="article-layout"
+                      value={option.value}
+                      checked={articleLayout === option.value}
+                      onChange={() => changeLayout(option.value)}
+                    />
+                    <option.icon size={18} aria-hidden="true" />
+                    <span>
+                      <strong>{option.label}</strong>
+                      <small>{option.description}</small>
+                    </span>
+                    {articleLayout === option.value && <Check size={16} aria-hidden="true" />}
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          </details>
+          <details
+            ref={filtersMenu}
+            className="reader-filters"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && filtersMenu.current?.open) {
+                filtersMenu.current.open = false;
+                filtersMenu.current.querySelector('summary')?.focus();
+              }
+            }}
+          >
+            <summary
+              aria-label={activeFilterCount ? `Filters, ${activeFilterCount} active` : 'Filters'}
+              onClick={() => {
+                if (layoutMenu.current?.open) layoutMenu.current.open = false;
+              }}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="reader-filter-count" aria-hidden="true">
+                  {activeFilterCount}
+                </span>
+              )}
+              <ChevronDown size={14} aria-hidden="true" />
+            </summary>
+            <div className="reader-filter-menu">
+              <label className="reader-filter-field">
+                <span>Category</span>
+                <input
+                  type="search"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder="Any category"
+                />
+              </label>
+              <label className="reader-filter-field">
+                <span>Read status</span>
+                <select
+                  value={status}
+                  onChange={(event) =>
+                    setStatus(event.target.value as ArticleListFilters['status'])
+                  }
+                >
+                  <option value="all">All articles</option>
+                  <option value="unread">Unread</option>
+                  <option value="read">Read</option>
+                </select>
+              </label>
+              <label className="reader-filter-field">
+                <span>Sort</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as Preferences['sort'])}
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </label>
+              {activeFilterCount > 0 && (
+                <button
+                  className="reader-filter-clear"
+                  type="button"
+                  onClick={() => {
+                    setCategory('');
+                    setStatus('all');
+                    setSort('newest');
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
       </div>
       <div className="list-meta" aria-live="polite">
         <span>

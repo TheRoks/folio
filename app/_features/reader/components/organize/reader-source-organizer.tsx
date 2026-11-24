@@ -1,14 +1,17 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import {
   Check,
   ChevronDown,
+  Folder,
   FolderPlus,
+  GripVertical,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  ShieldAlert,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,11 +21,17 @@ import { ReaderSidebarFeedIcon } from '../navigation/reader-sidebar-feed-icon';
 type ActivityFilter = 'any' | 'high-volume' | 'low-volume' | 'inactive' | 'unreachable';
 const unfiledValue = '__unfiled__';
 
+type OrganizerConfirmation =
+  { type: 'unfollow'; ids: string[] } | { type: 'deleteFolder'; id: string } | null;
+
 function displayDate(value: string | null | undefined) {
   if (!value) return 'No stories yet';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date unavailable';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 function siteLabel(feed: SubscriptionSummary) {
@@ -31,6 +40,79 @@ function siteLabel(feed: SubscriptionSummary) {
   } catch {
     return feed.url;
   }
+}
+
+function OrganizerConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  busy,
+  onDismiss,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  busy: boolean;
+  onDismiss(): void;
+  onConfirm(): void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="organizer-confirm-dialog"
+      aria-labelledby="organizer-confirm-title"
+      aria-describedby="organizer-confirm-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onDismiss();
+      }}
+      onClose={() => {
+        if (open) onDismiss();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onDismiss();
+      }}
+    >
+      <div className="organizer-confirm-dialog-content">
+        <span className="organizer-confirm-icon" aria-hidden="true">
+          <ShieldAlert size={20} />
+        </span>
+        <h2 id="organizer-confirm-title">{title}</h2>
+        <p id="organizer-confirm-description">{description}</p>
+        <div className="organizer-confirm-actions">
+          <button
+            type="button"
+            className="organizer-secondary"
+            onClick={onDismiss}
+            disabled={busy}
+            autoFocus
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="organizer-danger-button"
+            onClick={onConfirm}
+            disabled={busy}
+          >
+            <Trash2 size={15} /> {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
 }
 
 export function ReaderSourceOrganizer({
@@ -63,8 +145,11 @@ export function ReaderSourceOrganizer({
   } | null>(null);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
-  const [unfollowIds, setUnfollowIds] = useState<string[] | null>(null);
-  const [deleteFolderId, setDeleteFolderId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<OrganizerConfirmation>(null);
+  const [arranging, setArranging] = useState(false);
+  const [draggedFeedId, setDraggedFeedId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [moveStatus, setMoveStatus] = useState('');
 
   const filteredFeeds = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
@@ -136,13 +221,89 @@ export function ReaderSourceOrganizer({
     if (await onAction({ action: 'moveFeeds', ids: selectedIds, folderId })) setSelectedIds([]);
   };
 
-  const confirmUnfollow = async () => {
-    if (!unfollowIds?.length) return;
-    if (await onAction({ action: 'deleteFeeds', ids: unfollowIds })) {
-      setSelectedIds((current) => current.filter((id) => !unfollowIds.includes(id)));
-      setUnfollowIds(null);
+  const confirmDestructiveAction = async () => {
+    if (!confirmation) return;
+    if (confirmation.type === 'unfollow') {
+      const ids = confirmation.ids;
+      if (await onAction({ action: 'deleteFeeds', ids })) {
+        setSelectedIds((current) => current.filter((id) => !ids.includes(id)));
+        setConfirmation(null);
+      }
+      return;
+    }
+
+    if (await onAction({ action: 'deleteFolder', id: confirmation.id })) {
+      if (folderFilter === confirmation.id) setFolderFilter('all');
+      setConfirmation(null);
     }
   };
+
+  const moveFeedToFolder = async (feedId: string, folderId: string | null) => {
+    const feed = feeds.find((item) => item.id === feedId);
+    if (!feed || busy) return;
+    const destination = folderId
+      ? (folders.find((folder) => folder.id === folderId)?.name ?? 'folder')
+      : 'Unfiled sources';
+    if (feed.folder_id === folderId) {
+      setMoveStatus(`${feed.title} is already in ${destination}.`);
+      return;
+    }
+    if (await onAction({ action: 'moveFeeds', ids: [feedId], folderId })) {
+      setMoveStatus(`${feed.title} moved to ${destination}.`);
+    }
+  };
+
+  const beginFeedDrag = (event: DragEvent<HTMLElement>, feed: SubscriptionSummary) => {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', feed.id);
+    setDraggedFeedId(feed.id);
+    setMoveStatus(`Moving ${feed.title}. Drop it on a folder.`);
+  };
+
+  const allowFolderDrop = (event: DragEvent<HTMLElement>, targetId: string) => {
+    if (!arranging || busy) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDropTarget(targetId);
+  };
+
+  const dropOnFolder = (event: DragEvent<HTMLElement>, targetId: string) => {
+    if (!arranging || busy) return;
+    event.preventDefault();
+    const feedId = event.dataTransfer.getData('text/plain') || draggedFeedId;
+    setDropTarget(null);
+    if (feedId) void moveFeedToFolder(feedId, targetId === unfiledValue ? null : targetId);
+  };
+
+  const cancelArrange = () => {
+    setArranging(false);
+    setDraggedFeedId(null);
+    setDropTarget(null);
+  };
+
+  const confirmationSourceNames =
+    confirmation?.type === 'unfollow'
+      ? feeds.filter((feed) => confirmation.ids.includes(feed.id))
+      : [];
+  const confirmationFolder =
+    confirmation?.type === 'deleteFolder'
+      ? folders.find((folder) => folder.id === confirmation.id)
+      : null;
+  const confirmationTitle =
+    confirmation?.type === 'unfollow'
+      ? confirmationSourceNames.length === 1
+        ? `Unfollow “${confirmationSourceNames[0]?.title ?? 'this source'}”?`
+        : `Unfollow ${confirmation.ids.length} sources?`
+      : confirmation?.type === 'deleteFolder'
+        ? `Delete “${confirmationFolder?.name ?? 'this folder'}”?`
+        : '';
+  const confirmationDescription =
+    confirmation?.type === 'unfollow'
+      ? confirmationSourceNames.length === 1
+        ? 'The source and its articles will be removed from your library.'
+        : 'These sources and their articles will be removed from your library.'
+      : 'Its sources will stay in your library as unfiled sources.';
+  const confirmationLabel = confirmation?.type === 'unfollow' ? 'Unfollow' : 'Delete folder';
 
   return (
     <section className="source-organizer" aria-labelledby="organizer-title">
@@ -159,9 +320,6 @@ export function ReaderSourceOrganizer({
           </p>
         </div>
         <div className="organizer-header-actions">
-          <button className="organizer-secondary" type="button" onClick={onAddSource}>
-            <Plus size={16} /> Add source
-          </button>
           <button className="organizer-back" type="button" onClick={onClose}>
             Back to reading
           </button>
@@ -260,39 +418,10 @@ export function ReaderSourceOrganizer({
             type="button"
             className="organizer-action is-destructive"
             disabled={busy}
-            onClick={() => setUnfollowIds(selectedIds)}
+            onClick={() => setConfirmation({ type: 'unfollow', ids: selectedIds })}
           >
             <Trash2 size={15} /> Unfollow
           </button>
-        </div>
-      )}
-
-      {unfollowIds && (
-        <div className="organizer-confirm" role="group" aria-label="Confirm unfollow">
-          <div>
-            <strong>
-              Unfollow {unfollowIds.length} {unfollowIds.length === 1 ? 'source' : 'sources'}?
-            </strong>
-            <p>Their articles will be removed from your library.</p>
-          </div>
-          <div className="organizer-confirm-actions">
-            <button
-              type="button"
-              className="organizer-secondary"
-              onClick={() => setUnfollowIds(null)}
-              disabled={busy}
-            >
-              Keep sources
-            </button>
-            <button
-              type="button"
-              className="organizer-danger-button"
-              onClick={() => void confirmUnfollow()}
-              disabled={busy}
-            >
-              Unfollow
-            </button>
-          </div>
         </div>
       )}
 
@@ -300,24 +429,29 @@ export function ReaderSourceOrganizer({
         <span>
           {filteredFeeds.length} {filteredFeeds.length === 1 ? 'source' : 'sources'} shown
         </span>
-        <span>Stories published in the last 30 days</span>
+        <span>
+          <span className="organizer-meta-desktop">Stories published in the last 30 days</span>
+          <span className="organizer-meta-mobile">Activity · last 30 days</span>
+        </span>
       </div>
       <div className="organizer-table-wrap">
         <table
-          className="organizer-table"
+          className={`organizer-table ${editing?.type === 'feed' ? 'has-row-edit' : ''}`}
           aria-label="Sources with folders, recent activity, latest story, and actions"
         >
           <thead>
             <tr>
               <th className="organizer-check-cell">
-                <input
-                  type="checkbox"
-                  checked={selectedAll}
-                  onChange={toggleAll}
-                  aria-label={
-                    selectedAll ? 'Clear visible source selection' : 'Select visible sources'
-                  }
-                />
+                <label className="organizer-check-target">
+                  <input
+                    type="checkbox"
+                    checked={selectedAll}
+                    onChange={toggleAll}
+                    aria-label={
+                      selectedAll ? 'Clear visible source selection' : 'Select visible sources'
+                    }
+                  />
+                </label>
               </th>
               <th scope="col">Source</th>
               <th className="organizer-mobile-hidden" scope="col">
@@ -342,17 +476,36 @@ export function ReaderSourceOrganizer({
               const storyCount = feed.stories_last_30_days ?? 0;
               const latestStory = displayDate(feed.latest_article_at);
               return (
-                <tr key={feed.id}>
+                <tr key={feed.id} className={rowEdit ? 'is-editing' : undefined}>
                   <td className="organizer-check-cell">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(feed.id)}
-                      onChange={() => toggleSelected(feed.id)}
-                      aria-label={`Select ${feed.title}`}
-                    />
+                    <label className="organizer-check-target">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(feed.id)}
+                        onChange={() => toggleSelected(feed.id)}
+                        aria-label={`Select ${feed.title}`}
+                      />
+                    </label>
                   </td>
                   <td>
-                    <div className="organizer-source-cell">
+                    <div className={`organizer-source-cell ${rowEdit ? 'is-editing' : ''}`}>
+                      {arranging && (
+                        <span
+                          className="organizer-drag-handle"
+                          draggable={!busy}
+                          aria-hidden="true"
+                          onDragStart={(event) => beginFeedDrag(event, feed)}
+                          onDragEnd={() => {
+                            setDraggedFeedId(null);
+                            setDropTarget(null);
+                            setMoveStatus((current) =>
+                              current.startsWith('Moving ') ? 'Move cancelled.' : current,
+                            );
+                          }}
+                        >
+                          <GripVertical size={17} aria-hidden="true" />
+                        </span>
+                      )}
                       <ReaderSidebarFeedIcon feed={feed} />
                       <div className="organizer-source-copy">
                         {rowEdit ? (
@@ -416,15 +569,19 @@ export function ReaderSourceOrganizer({
                           <em className="organizer-status is-inactive">No stories in 90+ days</em>
                         ) : null}
                         <div className="organizer-mobile-details">
-                          <span>
-                            <strong>Folder</strong> {folderName}
+                          <span className="organizer-mobile-summary">
+                            <span
+                              className="organizer-mobile-folder"
+                              title={`Folder: ${folderName}`}
+                              aria-label={`Folder: ${folderName}`}
+                            >
+                              <Folder size={12} aria-hidden="true" /> {folderName}
+                            </span>
+                            <span>
+                              {storyCount} {storyCount === 1 ? 'story' : 'stories'} · 30 days
+                            </span>
                           </span>
-                          <span>
-                            <strong>Stories · 30 days</strong> {storyCount}
-                          </span>
-                          <span>
-                            <strong>Latest story</strong> {latestStory}
-                          </span>
+                          <span className="organizer-mobile-latest">Latest · {latestStory}</span>
                         </div>
                       </div>
                     </div>
@@ -437,26 +594,30 @@ export function ReaderSourceOrganizer({
                   </td>
                   <td className="organizer-mobile-hidden organizer-latest-story">{latestStory}</td>
                   <td className="organizer-row-actions">
-                    <button
-                      type="button"
-                      className="organizer-icon-action"
-                      title={`Rename ${feed.title}`}
-                      aria-label={`Rename ${feed.title}`}
-                      disabled={busy}
-                      onClick={() => beginRename('feed', feed.id, feed.title)}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="organizer-icon-action is-destructive"
-                      title={`Unfollow ${feed.title}`}
-                      aria-label={`Unfollow ${feed.title}`}
-                      disabled={busy}
-                      onClick={() => setUnfollowIds([feed.id])}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {!rowEdit && (
+                      <>
+                        <button
+                          type="button"
+                          className="organizer-icon-action"
+                          title={`Rename ${feed.title}`}
+                          aria-label={`Rename ${feed.title}`}
+                          disabled={busy}
+                          onClick={() => beginRename('feed', feed.id, feed.title)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="organizer-icon-action is-destructive"
+                          title={`Unfollow ${feed.title}`}
+                          aria-label={`Unfollow ${feed.title}`}
+                          disabled={busy}
+                          onClick={() => setConfirmation({ type: 'unfollow', ids: [feed.id] })}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               );
@@ -491,15 +652,33 @@ export function ReaderSourceOrganizer({
             <span className="organizer-section-label">YOUR ORGANIZATION</span>
             <h2 id="organizer-folders-title">Folders</h2>
           </div>
-          <button
-            type="button"
-            className="organizer-secondary"
-            onClick={() => setNewFolderOpen((value) => !value)}
-            disabled={busy}
-          >
-            <FolderPlus size={16} /> New folder
-          </button>
+          <div className="organizer-folder-heading-actions">
+            <button
+              type="button"
+              className={`organizer-secondary ${arranging ? 'is-active' : ''}`}
+              onClick={() => (arranging ? cancelArrange() : setArranging(true))}
+              disabled={busy}
+              aria-pressed={arranging}
+            >
+              {arranging ? <Check size={16} /> : <GripVertical size={16} />}
+              {arranging ? 'Done' : 'Arrange sources'}
+            </button>
+            <button
+              type="button"
+              className="organizer-secondary"
+              onClick={() => setNewFolderOpen((value) => !value)}
+              disabled={busy}
+            >
+              <FolderPlus size={16} /> New folder
+            </button>
+          </div>
         </div>
+        {arranging && (
+          <p className="organizer-arrange-help" id="organizer-arrange-help">
+            Drag a source onto a folder to move it. On a touch screen, select sources above and use
+            <strong> Move to</strong>.
+          </p>
+        )}
         {newFolderOpen && (
           <form className="organizer-new-folder" onSubmit={createFolder}>
             <input
@@ -537,7 +716,20 @@ export function ReaderSourceOrganizer({
               const rowEdit =
                 editing?.type === 'folder' && editing.id === folder.id ? editing : null;
               return (
-                <div className="organizer-folder-row" key={folder.id}>
+                <div
+                  className={`organizer-folder-row ${arranging ? 'is-arrange-target' : ''} ${dropTarget === folder.id ? 'is-drop-target' : ''} ${rowEdit ? 'is-editing' : ''}`}
+                  key={folder.id}
+                  onDragOver={(event) => allowFolderDrop(event, folder.id)}
+                  onDragLeave={(event) => {
+                    if (
+                      !(event.relatedTarget instanceof Node) ||
+                      !event.currentTarget.contains(event.relatedTarget)
+                    ) {
+                      setDropTarget(null);
+                    }
+                  }}
+                  onDrop={(event) => dropOnFolder(event, folder.id)}
+                >
                   <FolderPlus size={17} aria-hidden="true" />
                   {rowEdit ? (
                     <form className="organizer-inline-edit" onSubmit={saveRename}>
@@ -567,29 +759,33 @@ export function ReaderSourceOrganizer({
                   ) : (
                     <strong>{folder.name}</strong>
                   )}
-                  <span>
-                    {count} {count === 1 ? 'source' : 'sources'}
-                  </span>
-                  <button
-                    type="button"
-                    className="organizer-icon-action"
-                    title={`Rename ${folder.name}`}
-                    aria-label={`Rename ${folder.name}`}
-                    disabled={busy}
-                    onClick={() => beginRename('folder', folder.id, folder.name)}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="organizer-icon-action is-destructive"
-                    title={`Delete ${folder.name}`}
-                    aria-label={`Delete ${folder.name}`}
-                    disabled={busy}
-                    onClick={() => setDeleteFolderId(folder.id)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  {!rowEdit && (
+                    <>
+                      <span>
+                        {count} {count === 1 ? 'source' : 'sources'}
+                      </span>
+                      <button
+                        type="button"
+                        className="organizer-icon-action"
+                        title={`Rename ${folder.name}`}
+                        aria-label={`Rename ${folder.name}`}
+                        disabled={busy}
+                        onClick={() => beginRename('folder', folder.id, folder.name)}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="organizer-icon-action is-destructive"
+                        title={`Delete ${folder.name}`}
+                        aria-label={`Delete ${folder.name}`}
+                        disabled={busy}
+                        onClick={() => setConfirmation({ type: 'deleteFolder', id: folder.id })}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </>
+                  )}
                 </div>
               );
             })}
@@ -600,44 +796,79 @@ export function ReaderSourceOrganizer({
             folder.
           </p>
         )}
-        {deleteFolderId && (
+        {arranging && feeds.length > 0 && (
           <div
-            className="organizer-confirm organizer-folder-confirm"
-            role="group"
-            aria-label="Confirm folder deletion"
+            className={`organizer-folder-row organizer-unfiled-drop is-arrange-target ${dropTarget === unfiledValue ? 'is-drop-target' : ''}`}
+            onDragOver={(event) => allowFolderDrop(event, unfiledValue)}
+            onDragLeave={(event) => {
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(event.relatedTarget)
+              ) {
+                setDropTarget(null);
+              }
+            }}
+            onDrop={(event) => dropOnFolder(event, unfiledValue)}
           >
-            <div>
-              <strong>
-                Delete{' '}
-                {folders.find((folder) => folder.id === deleteFolderId)?.name ?? 'this folder'}?
-              </strong>
-              <p>Its sources will stay in your library as unfiled sources.</p>
-            </div>
-            <div className="organizer-confirm-actions">
-              <button
-                type="button"
-                className="organizer-secondary"
-                onClick={() => setDeleteFolderId(null)}
-                disabled={busy}
-              >
-                Keep folder
-              </button>
-              <button
-                type="button"
-                className="organizer-danger-button"
-                disabled={busy}
-                onClick={async () => {
-                  const folderId = deleteFolderId;
-                  if (folderId && (await onAction({ action: 'deleteFolder', id: folderId })))
-                    setDeleteFolderId(null);
-                }}
-              >
-                Delete folder
-              </button>
-            </div>
+            <Folder size={17} aria-hidden="true" />
+            <strong>Unfiled sources</strong>
+            <span>{feeds.filter((feed) => !feed.folder_id).length} sources</span>
           </div>
         )}
       </section>
+
+      {arranging && draggedFeedId && (
+        <div className="organizer-drop-rail" aria-hidden="true">
+          <span>Move {feeds.find((feed) => feed.id === draggedFeedId)?.title} to</span>
+          <div className="organizer-drop-rail-targets">
+            {folders.map((folder) => (
+              <div
+                key={folder.id}
+                className={`organizer-drop-target ${dropTarget === folder.id ? 'is-drop-target' : ''}`}
+                onDragOver={(event) => allowFolderDrop(event, folder.id)}
+                onDragLeave={(event) => {
+                  if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    setDropTarget(null);
+                  }
+                }}
+                onDrop={(event) => dropOnFolder(event, folder.id)}
+              >
+                <FolderPlus size={14} /> <span>{folder.name}</span>
+              </div>
+            ))}
+            <div
+              className={`organizer-drop-target ${dropTarget === unfiledValue ? 'is-drop-target' : ''}`}
+              onDragOver={(event) => allowFolderDrop(event, unfiledValue)}
+              onDragLeave={(event) => {
+                if (
+                  !(event.relatedTarget instanceof Node) ||
+                  !event.currentTarget.contains(event.relatedTarget)
+                ) {
+                  setDropTarget(null);
+                }
+              }}
+              onDrop={(event) => dropOnFolder(event, unfiledValue)}
+            >
+              <Folder size={14} /> <span>Unfiled</span>
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {moveStatus}
+      </p>
+      <OrganizerConfirmDialog
+        open={confirmation !== null}
+        title={confirmationTitle}
+        description={confirmationDescription}
+        confirmLabel={confirmationLabel}
+        busy={busy}
+        onDismiss={() => setConfirmation(null)}
+        onConfirm={() => void confirmDestructiveAction()}
+      />
     </section>
   );
 }
