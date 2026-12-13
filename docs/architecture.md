@@ -44,6 +44,7 @@ Reader locations use explicit App Router pages under the `(reader)` route group 
 
 - Normalize a subscription URL once before duplicate checks or persistence. Fragments do not identify different HTTP resources.
 - Refreshing a subscription writes publisher-owned article fields and refresh metadata atomically.
+- Publisher URLs are shared source identities. A source may have multiple account-scoped subscriptions, while articles and reading state remain owned by each account.
 - Refreshes preserve reader-owned article state, including read/saved flags and board membership.
 - OPML import preserves existing subscriptions, avoids duplicate folders by name, and commits the import as one unit.
 - Preference input is validated by the domain/application layer before persistence.
