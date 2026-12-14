@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import type { Preferences } from '@/lib/domain/preferences';
 import type { Article, ReaderView } from '@/lib/contracts/reader';
 import { useArticleListing } from './use-article-listing';
-import { useActiveSourceRefresh } from './use-active-source-refresh';
+import { useBackgroundSourceUpdates } from './use-background-source-updates';
 import { useReaderArticle } from './use-reader-article';
 import { useReaderNavigation } from './use-reader-navigation';
 import { useReaderPreferences } from './use-reader-preferences';
@@ -46,6 +46,7 @@ export function useReaderController({
   initialPreferences = null,
   initialListing = null,
   initialListingKey,
+  refreshRevision,
   initialTimeZone,
   defaultView,
 }: ReaderProps): ReaderControllerModel {
@@ -108,7 +109,6 @@ export function useReaderController({
     startTransition(() => router.refresh());
   }, [router, startTransition]);
   const markMutation = useCallback(() => setRevision((value) => value + 1), []);
-  const { refreshingScope } = useActiveSourceRefresh({ view, markMutation, refresh });
 
   const listingState = useArticleListing({
     initialListing,
@@ -120,6 +120,7 @@ export function useReaderController({
     status,
     sort,
     revision,
+    refreshRevision,
   });
   const articles = useMemo(() => listingState.listing?.articles ?? [], [listingState.listing]);
   const { article, articleBody, bodyError, selectedSnapshot, setSelectedSnapshot, prepareArticle } =
@@ -136,6 +137,19 @@ export function useReaderController({
     onMutation: markMutation,
     refresh,
   });
+  useBackgroundSourceUpdates(
+    refreshRevision,
+    !selected &&
+      !organizerOpen &&
+      !addOpen &&
+      !opmlOpen &&
+      !preferencesOpen &&
+      !readerActions.busy &&
+      !listingState.loadingMore &&
+      !pending,
+    refresh,
+    markMutation,
+  );
   const {
     action: performAction,
     call: callAction,
@@ -240,14 +254,6 @@ export function useReaderController({
     }),
     [preferences.hideEmptyBoards, preferences.hideEmptyFeeds, preferences.markReadNav],
   );
-  const processingRelevantSources = Boolean(
-    refreshingScope &&
-    (((refreshingScope.type === 'today' || refreshingScope.type === 'all') &&
-      (view.type === 'today' || view.type === 'all')) ||
-      (refreshingScope.type === view.type &&
-        (!('id' in refreshingScope) || refreshingScope.id === view.id))),
-  );
-
   const storeFolders = useCallback(
     (next: Set<string>) => {
       setBrowserStorageValue(folderStorageKey, JSON.stringify([...next]));
@@ -305,7 +311,6 @@ export function useReaderController({
       theme,
       busy: readerActions.busy,
       pending,
-      refreshingSources: Boolean(refreshingScope),
       preferencesError,
       error: readerActions.error,
       failedRefresh: Boolean(readerActions.failedRefresh),
@@ -340,7 +345,6 @@ export function useReaderController({
             title,
             preferences,
             preferencesOpen,
-            processingSources: processingRelevantSources,
             articleLayout,
             onChangeLayout: changeLayout,
             busy: readerActions.busy,

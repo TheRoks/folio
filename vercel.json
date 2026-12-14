@@ -4,7 +4,8 @@
   "schedules": {
     "feed-refresh": {
       "schedule": "*/30 * * * *",
-      "path": "/api/internal/feed-refresh"
+      "path": "/api/internal/feed-refresh",
+      "requestMethod": "POST"
     }
   }
 }

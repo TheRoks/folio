@@ -16,6 +16,7 @@ export function useArticleListing({
   status,
   sort,
   revision,
+  refreshRevision,
 }: {
   initialListing: ArticleList | null;
   initialListingKey: string;
@@ -26,6 +27,7 @@ export function useArticleListing({
   status: ArticleListFilters['status'];
   sort: ArticleListFilters['sort'];
   revision: number;
+  refreshRevision: string;
 }) {
   const key = articleListKey(view, query, category, status, sort);
   const [listing, setListing] = useState<ListingState | null>(() =>
@@ -33,7 +35,9 @@ export function useArticleListing({
   );
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
-  const lastRequest = useRef<{ key: string; revision: number } | null>(null);
+  const lastRequest = useRef<{ key: string; revision: number; refreshRevision: string } | null>(
+    null,
+  );
   const latestList = useRef('');
 
   const urlFor = useCallback(
@@ -56,7 +60,7 @@ export function useArticleListing({
 
   useEffect(() => {
     const previousRequest = lastRequest.current;
-    lastRequest.current = { key, revision };
+    lastRequest.current = { key, revision, refreshRevision };
     latestList.current = key;
     const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const timezoneMatches =
@@ -65,7 +69,9 @@ export function useArticleListing({
     const returnedToAnInitialList =
       previousRequest?.key !== undefined && previousRequest.key !== key;
     const changedAfterInitialList =
-      previousRequest?.revision !== undefined && previousRequest.revision !== revision;
+      previousRequest !== null &&
+      (previousRequest.revision !== revision ||
+        previousRequest.refreshRevision !== refreshRevision);
     if (
       initialListing &&
       initialListingKey === key &&
@@ -106,7 +112,16 @@ export function useArticleListing({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [initialListing, initialListingKey, initialTimeZone, key, query, revision, urlFor]);
+  }, [
+    initialListing,
+    initialListingKey,
+    initialTimeZone,
+    key,
+    query,
+    refreshRevision,
+    revision,
+    urlFor,
+  ]);
 
   const filtered = useMemo(() => (listing?.key === key ? listing.articles : []), [listing, key]);
 

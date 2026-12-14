@@ -157,9 +157,10 @@ const renderArticleList = (extra = {}) => {
       boards: [],
     },
     view: { type: 'today' },
-    hasSelectedFeed: false,
-    selectedFeedNotRefreshed: false,
+    waitingForFirstCheck: false,
+    sourceCheckFailed: false,
     hasSearchFilters: false,
+    status: 'all',
     articleLayout: 'magazine',
     selected: null,
     listing: {
@@ -173,7 +174,6 @@ const renderArticleList = (extra = {}) => {
     listingKey: 'today',
     filtered: [story],
     listError: '',
-    processingSources: false,
     loadingMore: false,
     loadMore: async () => {},
     busy: false,
@@ -292,7 +292,7 @@ test('article list provides independent reading and quick-action controls', () =
   assert.match(html, /article-layout-magazine/);
 });
 
-test('shows the animated source processing state instead of the article skeleton', () => {
+test('shows an empty Today without publisher activity', () => {
   const html = renderArticleList({
     filtered: [],
     listing: {
@@ -303,11 +303,20 @@ test('shows the animated source processing state instead of the article skeleton
       nextCursor: null,
       key: 'today',
     },
-    processingSources: true,
   });
-  assert.match(html, /Gathering today’s stories/);
-  assert.match(html, /role="status"/);
+  assert.match(html, /You’re all caught up/);
+  assert.doesNotMatch(html, /Checking|Gathering/);
   assert.doesNotMatch(html, /Loading articles/);
+});
+
+test('shows a quiet first-check state with a manual check for an empty source', () => {
+  const html = renderArticleList({
+    view: { type: 'feed', id: 'f' },
+    filtered: [],
+    waitingForFirstCheck: true,
+  });
+  assert.match(html, /Waiting for the first check/);
+  assert.match(html, /Check now/);
 });
 
 test('Today navigation shows its unread count', () => {

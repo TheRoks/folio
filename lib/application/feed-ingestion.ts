@@ -32,12 +32,9 @@ export async function refreshSubscription(
   subscription: { id: string; url: string },
   dependencies: RefreshSubscriptionDependencies,
 ): Promise<{ count: number; truncated: boolean }> {
+  const refreshedAt = (dependencies.now ?? (() => new Date()))().toISOString();
   const feed = await dependencies.fetchFeed(subscription.url);
-  await dependencies.persistRefresh(
-    subscription.id,
-    feed,
-    (dependencies.now ?? (() => new Date()))().toISOString(),
-  );
+  await dependencies.persistRefresh(subscription.id, feed, refreshedAt);
   return { count: feed.items.length, truncated: feed.truncated };
 }
 
@@ -59,7 +56,7 @@ export async function ingestSubscription(
           fetchFeed: dependencies.fetchFeed,
           persistRefresh: (id, feed, refreshedAt) =>
             dependencies.store.persistRefresh(id, feed, refreshedAt),
-          now,
+          now: () => startedAt,
         },
       );
     } catch (error) {

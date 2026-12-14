@@ -3,8 +3,12 @@ import { decodeHtmlEntities } from '@/lib/infrastructure/content/html-entities';
 import { postgresDatabase, postgresPool } from '@/lib/infrastructure/postgres/database';
 import { withUserTransaction } from '@/lib/infrastructure/postgres/transaction';
 import type { Data } from '@/lib/contracts/reader';
+import { readerRefreshRevision, type FeedRefreshRevision } from './reader-refresh-revision';
 
-export type ReaderCollections = Data & { savedPreferenceSettings: unknown | null };
+export type ReaderCollections = Data & {
+  savedPreferenceSettings: unknown | null;
+  refreshRevision: string;
+};
 
 export async function loadReaderCollections(userId: string): Promise<ReaderCollections> {
   const db = postgresDatabase(userId);
@@ -12,7 +16,7 @@ export async function loadReaderCollections(userId: string): Promise<ReaderColle
     db
       .from('feeds')
       .select(
-        'id,title,custom_title,url,folder_id,last_refreshed_at,refresh_error_code,refresh_failed_at,items_truncated,site_url,description,channel_metadata',
+        'id,title,custom_title,url,folder_id,last_refreshed_at,refresh_error_code,refresh_failed_at,items_truncated,site_url,description,channel_metadata,refresh_revision',
       )
       .order('title'),
     db.from('folders').select('id,name').order('name'),
@@ -43,29 +47,35 @@ export async function loadReaderCollections(userId: string): Promise<ReaderColle
 
   const savedPreferences = (preferences.data as { settings: unknown }[] | null)?.[0];
   const activityByFeed = new Map(activity.map((item) => [item.feed_id, item]));
+  const subscriptions = (feeds.data || []) as (Data['feeds'][number] &
+    FeedRefreshRevision & { custom_title?: string | null })[];
+  const revisions: FeedRefreshRevision[] = [];
+  const summaries = subscriptions
+    .map((feed) => {
+      const sourceActivity = activityByFeed.get(feed.id);
+      const { custom_title, refresh_revision, ...subscription } = feed;
+      revisions.push({ id: feed.id, refresh_revision });
+      return {
+        ...subscription,
+        title: decodeHtmlEntities(custom_title || feed.title),
+        stories_last_30_days: Number(sourceActivity?.stories_last_30_days ?? 0),
+        latest_article_at: sourceActivity?.latest_article_at
+          ? new Date(sourceActivity.latest_article_at).toISOString()
+          : null,
+        inactive_for_90_days: sourceActivity?.inactive_for_90_days ?? true,
+        ...(feed.description === undefined
+          ? {}
+          : {
+              description: feed.description
+                ? decodeHtmlEntities(feed.description)
+                : feed.description,
+            }),
+      };
+    })
+    .sort((left, right) => left.title.localeCompare(right.title));
   return {
-    feeds: ((feeds.data || []) as (Data['feeds'][number] & { custom_title?: string | null })[])
-      .map((feed) => {
-        const sourceActivity = activityByFeed.get(feed.id);
-        const { custom_title, ...subscription } = feed;
-        return {
-          ...subscription,
-          title: decodeHtmlEntities(custom_title || feed.title),
-          stories_last_30_days: Number(sourceActivity?.stories_last_30_days ?? 0),
-          latest_article_at: sourceActivity?.latest_article_at
-            ? new Date(sourceActivity.latest_article_at).toISOString()
-            : null,
-          inactive_for_90_days: sourceActivity?.inactive_for_90_days ?? true,
-          ...(feed.description === undefined
-            ? {}
-            : {
-                description: feed.description
-                  ? decodeHtmlEntities(feed.description)
-                  : feed.description,
-              }),
-        };
-      })
-      .sort((left, right) => left.title.localeCompare(right.title)),
+    refreshRevision: readerRefreshRevision(revisions),
+    feeds: summaries,
     folders: (folders.data || []) as Data['folders'],
     boards: (boards.data || []) as Data['boards'],
     savedPreferenceSettings: savedPreferences?.settings ?? null,

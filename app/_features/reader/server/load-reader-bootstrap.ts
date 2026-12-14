@@ -22,6 +22,7 @@ export type ReaderBootstrapResult =
       preferences: Preferences | null;
       listing: ArticleList | null;
       listingKey: string;
+      refreshRevision: string;
       timeZone: string | null;
       defaultView: ReaderView;
     };
@@ -76,6 +77,7 @@ export async function loadReaderBootstrap(): Promise<ReaderBootstrapResult> {
       preferences,
       listing,
       listingKey: articleListKey(defaultView, '', '', status, preferencesForStart.sort),
+      refreshRevision: collections.refreshRevision,
       timeZone,
       defaultView,
     };

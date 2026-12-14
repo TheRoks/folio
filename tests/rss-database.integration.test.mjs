@@ -41,6 +41,27 @@ function load(file, deps) {
 }
 const subscription = load('../lib/domain/subscription.ts', {});
 const transaction = load('../lib/infrastructure/postgres/transaction.ts', { 'server-only': {} });
+const readerRefreshRevision = load(
+  '../lib/infrastructure/postgres/queries/reader-refresh-revision.ts',
+  {
+    'server-only': {},
+    '../database': { postgresPool: () => pool },
+    '../transaction': transaction,
+  },
+);
+let revisionUser = owner;
+const revisionRoute = load('../app/api/feeds/revision/route.ts', {
+  '@/lib/infrastructure/auth/user-database': {
+    userDatabase: async () => (revisionUser ? { user: { id: revisionUser } } : null),
+  },
+  '@/lib/infrastructure/postgres/queries/reader-refresh-revision': readerRefreshRevision,
+});
+const sourceRevision = async () => {
+  const response = await revisionRoute.GET();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  return (await response.json()).revision;
+};
 const persistence = load('../lib/infrastructure/postgres/persistence/feed-refresh.ts', {});
 const feedIngestion = load('../lib/application/feed-ingestion.ts', {
   '../domain/subscription.ts': subscription,
@@ -230,9 +251,20 @@ test('real PostgreSQL: empty subscription, both refresh paths, metadata and two-
       await asUser(owner, (c) => c.query('SELECT id,title FROM feeds WHERE user_id=$1', [owner]))
     ).rows[0];
     assert.equal(feed.title, 'Café');
+    revisionUser = null;
+    assert.equal((await revisionRoute.GET()).status, 401);
+    revisionUser = other;
+    const otherRevision = await sourceRevision();
+    revisionUser = owner;
+    const emptyFeedRevision = await sourceRevision();
+    assert.notEqual(emptyFeedRevision, otherRevision);
     feedError = new Error('Request returned HTTP 404.');
     response = await call({ feedId: feed.id });
     assert.equal(response.status, 400);
+    const failedFeedRevision = await sourceRevision();
+    assert.notEqual(failedFeedRevision, emptyFeedRevision);
+    assert.equal((await call({ feedId: feed.id })).status, 400);
+    assert.equal(await sourceRevision(), failedFeedRevision);
     feedError = undefined;
     assert.equal(
       (
@@ -266,6 +298,8 @@ test('real PostgreSQL: empty subscription, both refresh paths, metadata and two-
     );
     response = await call({ feedId: feed.id });
     assert.equal(response.status, 200);
+    const firstArticleRevision = await sourceRevision();
+    assert.notEqual(firstArticleRevision, failedFeedRevision);
     assert.equal(
       (
         await asUser(owner, (c) =>
@@ -329,6 +363,8 @@ test('real PostgreSQL: empty subscription, both refresh paths, metadata and two-
       { id: feed.id, url: 'https://example.com/rss' },
       async () => currentFeed,
     );
+    const updatedArticleRevision = await sourceRevision();
+    assert.notEqual(updatedArticleRevision, firstArticleRevision);
     const after = (
       await asUser(owner, (c) =>
         c.query(
@@ -358,6 +394,10 @@ test('real PostgreSQL: empty subscription, both refresh paths, metadata and two-
       fetchSource: async () => currentFeed,
     });
     assert.equal(scheduled.refreshed, 1);
+    assert.equal(await sourceRevision(), updatedArticleRevision);
+    revisionUser = other;
+    assert.equal(await sourceRevision(), otherRevision);
+    revisionUser = owner;
     await asUser(owner, (c) =>
       c.query("UPDATE feeds SET last_refreshed_at=now()-interval '2 hours' WHERE id=$1", [feed.id]),
     );
