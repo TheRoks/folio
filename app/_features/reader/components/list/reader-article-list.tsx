@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { BookOpen, CheckCheck, Plus, RefreshCw, Rss } from 'lucide-react';
+import { CheckCheck, Plus, RefreshCw, Rss } from 'lucide-react';
 import type { Article, Data, ReaderView } from '@/lib/contracts/reader';
 import type { Preferences, ArticleLayout } from '@/lib/domain/preferences';
 import { ArticleListLoading } from './loading-placeholders';
@@ -12,8 +12,8 @@ import { useAutoMarkRead } from '../../hooks/use-auto-mark-read';
 type ReaderArticleListProps = {
   initial: Data;
   view: ReaderView;
-  hasSelectedFeed: boolean;
-  selectedFeedNotRefreshed: boolean;
+  waitingForFirstCheck: boolean;
+  sourceCheckFailed: boolean;
   hasSearchFilters: boolean;
   status: 'all' | 'unread' | 'read';
   articleLayout: ArticleLayout;
@@ -22,7 +22,6 @@ type ReaderArticleListProps = {
   listingKey: string;
   filtered: Article[];
   listError: string;
-  processingSources: boolean;
   loadingMore: boolean;
   loadMore(): Promise<void>;
   busy: boolean;
@@ -49,8 +48,8 @@ type ReaderArticleListProps = {
 export const ReaderArticleList = memo(function ReaderArticleList({
   initial,
   view,
-  hasSelectedFeed,
-  selectedFeedNotRefreshed,
+  waitingForFirstCheck,
+  sourceCheckFailed,
   hasSearchFilters,
   status,
   articleLayout,
@@ -59,7 +58,6 @@ export const ReaderArticleList = memo(function ReaderArticleList({
   listingKey,
   filtered,
   listError,
-  processingSources,
   loadingMore,
   loadMore,
   busy,
@@ -107,9 +105,7 @@ export const ReaderArticleList = memo(function ReaderArticleList({
           {listError}
         </p>
       )}
-      {processingSources && !hasSearchFilters && filtered.length === 0 ? (
-        <SourceProcessing today={view.type === 'today'} />
-      ) : listing?.key !== listingKey ? (
+      {listing?.key !== listingKey ? (
         listError ? null : (
           <ArticleListLoading />
         )
@@ -118,8 +114,8 @@ export const ReaderArticleList = memo(function ReaderArticleList({
           feedsCount={feeds.length}
           query={hasSearchFilters}
           view={view}
-          hasSelectedFeed={hasSelectedFeed}
-          selectedFeedNotRefreshed={selectedFeedNotRefreshed}
+          waitingForFirstCheck={waitingForFirstCheck}
+          sourceCheckFailed={sourceCheckFailed}
           onAddSource={onAddSource}
           onClearFilters={() => {
             setQuery('');
@@ -168,31 +164,12 @@ export const ReaderArticleList = memo(function ReaderArticleList({
   );
 });
 
-function SourceProcessing({ today }: { today: boolean }) {
-  return (
-    <div className="source-processing" role="status" aria-live="polite">
-      <div className="source-processing-art" aria-hidden="true">
-        <span className="source-processing-core">
-          <BookOpen size={19} />
-        </span>
-      </div>
-      <div className="source-processing-copy">
-        <h2>{today ? 'Gathering today’s stories' : 'Gathering new stories'}</h2>
-        <p>Checking your sources for new articles. They’ll appear here as soon as they’re ready.</p>
-        <span className="source-processing-track" aria-hidden="true">
-          <span />
-        </span>
-      </div>
-    </div>
-  );
-}
-
 function EmptyArticleList({
   feedsCount,
   query,
   view,
-  hasSelectedFeed,
-  selectedFeedNotRefreshed,
+  waitingForFirstCheck,
+  sourceCheckFailed,
   onAddSource,
   onClearFilters,
   onShowAll,
@@ -203,8 +180,8 @@ function EmptyArticleList({
   feedsCount: number;
   query: boolean;
   view: ReaderView;
-  hasSelectedFeed: boolean;
-  selectedFeedNotRefreshed: boolean;
+  waitingForFirstCheck: boolean;
+  sourceCheckFailed: boolean;
   onAddSource(): void;
   onClearFilters(): void;
   onShowAll(): void;
@@ -216,8 +193,8 @@ function EmptyArticleList({
     ? 'Your reading starts here'
     : query
       ? 'No matching articles'
-      : view.type === 'feed' && selectedFeedNotRefreshed
-        ? 'This source has not been refreshed'
+      : waitingForFirstCheck
+        ? 'Waiting for the first check'
         : status !== 'all'
           ? status === 'unread'
             ? 'No unread articles'
@@ -231,12 +208,14 @@ function EmptyArticleList({
     ? 'Add an RSS, Atom, or JSON Feed source, or import your subscriptions.'
     : query
       ? 'Try a different search or clear your filters.'
-      : view.type === 'feed' && selectedFeedNotRefreshed
-        ? 'Refresh this source to load its latest articles.'
+      : waitingForFirstCheck
+        ? 'Folio will check this source in the background.'
         : status !== 'all'
           ? 'Show all stories to include both read and unread articles in this view.'
           : view.type === 'feed'
-            ? 'There are no articles loaded for this source. You can try refreshing it.'
+            ? sourceCheckFailed
+              ? 'Try again from the source’s refresh message above.'
+              : 'This source has no articles yet.'
             : view.type === 'saved'
               ? 'Save an article to find it here later.'
               : view.type === 'today'
@@ -254,12 +233,9 @@ function EmptyArticleList({
         <button className="primary" onClick={onAddSource}>
           <Plus size={16} /> Add your first source
         </button>
-      ) : view.type === 'feed' &&
-        hasSelectedFeed &&
-        !query &&
-        (selectedFeedNotRefreshed || status === 'all') ? (
-        <button className="primary" disabled={refreshingFeed} onClick={onRefreshFeed}>
-          <RefreshCw size={16} /> {refreshingFeed ? 'Refreshing…' : 'Refresh source'}
+      ) : waitingForFirstCheck && !query ? (
+        <button className="secondary-button" disabled={refreshingFeed} onClick={onRefreshFeed}>
+          <RefreshCw size={16} /> {refreshingFeed ? 'Checking…' : 'Check now'}
         </button>
       ) : query ? (
         <button className="secondary-button" onClick={onClearFilters}>

@@ -9,6 +9,7 @@ export type ReaderProps = {
   initialPreferences?: Preferences | null;
   initialListing?: ArticleList | null;
   initialListingKey: string;
+  refreshRevision: string;
   initialTimeZone: string | null;
   defaultView: ReaderView;
   children?: ReactNode;

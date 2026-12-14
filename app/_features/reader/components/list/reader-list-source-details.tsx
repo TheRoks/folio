@@ -36,19 +36,21 @@ export function ReaderListSourceDetails({
                 : view.type === 'board'
                   ? 'Articles collected on this board.'
                   : view.type === 'feed' && selectedFeed?.last_refreshed_at
-                    ? `Last refreshed ${formatDate(selectedFeed.last_refreshed_at, { includeYear: true })}`
+                    ? `Last checked ${formatDate(selectedFeed.last_refreshed_at, { includeYear: true })}`
                     : 'Articles from your followed sources.'}
           </p>
         </div>
         {(view.type === 'feed' || view.type === 'folder') && (
-          <button
-            className="icon-button"
-            aria-label="Manage current view"
-            aria-expanded={manage}
-            onClick={onToggleManage}
-          >
-            <MoreHorizontal size={22} />
-          </button>
+          <div className="reader-list-title-actions">
+            <button
+              className="icon-button"
+              aria-label="Manage current view"
+              aria-expanded={manage}
+              onClick={onToggleManage}
+            >
+              <MoreHorizontal size={22} />
+            </button>
+          </div>
         )}
       </div>
       {view.type === 'feed' && selectedFeed?.refresh_error_code && (

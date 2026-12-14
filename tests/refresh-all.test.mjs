@@ -10,7 +10,8 @@ function setup(failAt) {
         async query(sql, values) {
           calls.push({ sql, values });
           if (failAt && sql.includes(failAt)) throw new Error('database failed');
-          if (sql.startsWith('SELECT id')) return { rowCount: 1 };
+          if (sql.startsWith('SELECT last_refreshed_at'))
+            return { rowCount: 1, rows: [{ last_refreshed_at: null }] };
           return { rowCount: 1 };
         },
         release() {

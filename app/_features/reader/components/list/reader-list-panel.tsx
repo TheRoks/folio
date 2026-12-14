@@ -22,7 +22,6 @@ type ReaderListPanelProps = {
   title: string;
   preferences: Preferences;
   preferencesOpen: boolean;
-  processingSources: boolean;
   articleLayout: ArticleLayout;
   onChangeLayout(layout: ArticleLayout): void;
   busy: boolean;
@@ -62,7 +61,6 @@ export const ReaderListPanel = memo(function ReaderListPanel({
   title,
   preferences,
   preferencesOpen,
-  processingSources,
   articleLayout,
   onChangeLayout,
   busy,
@@ -183,8 +181,10 @@ export const ReaderListPanel = memo(function ReaderListPanel({
           <ReaderArticleList
             initial={initial}
             view={view}
-            hasSelectedFeed={Boolean(selectedFeed)}
-            selectedFeedNotRefreshed={Boolean(selectedFeed && !selectedFeed.last_refreshed_at)}
+            waitingForFirstCheck={Boolean(
+              selectedFeed && !selectedFeed.last_refreshed_at && !selectedFeed.refresh_error_code,
+            )}
+            sourceCheckFailed={Boolean(selectedFeed?.refresh_error_code)}
             hasSearchFilters={Boolean(query.trim() || category.trim())}
             status={status}
             articleLayout={articleLayout}
@@ -193,7 +193,6 @@ export const ReaderListPanel = memo(function ReaderListPanel({
             listingKey={listKey}
             filtered={filtered}
             listError={listError}
-            processingSources={processingSources}
             loadingMore={loadingMore}
             loadMore={loadMore}
             busy={busy}

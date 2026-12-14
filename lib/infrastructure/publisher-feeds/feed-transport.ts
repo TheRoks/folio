@@ -20,8 +20,10 @@ async function download(
   input: string,
   redirects = 0,
   mode: DownloadMode = 'feed',
+  deadline = Infinity,
 ): Promise<{ body: Buffer; type: string }> {
   if (redirects > 4) throw new Error('Too many redirects.');
+  if (Date.now() >= deadline) throw new Error('Request timed out.');
   let url: URL;
   try {
     url = new URL(input);
@@ -37,7 +39,10 @@ async function download(
     addresses = await Promise.race([
       dns.lookup(hostname, { all: true, verbatim: true }),
       new Promise<never>((_, reject) => {
-        dnsTimer = setTimeout(() => reject(new Error('DNS lookup timed out.')), 10000);
+        dnsTimer = setTimeout(
+          () => reject(new Error('DNS lookup timed out.')),
+          Math.min(10000, deadline - Date.now()),
+        );
       }),
     ]);
   } catch {
@@ -49,6 +54,8 @@ async function download(
     throw new Error('This address is not publicly accessible.');
   const chosen = addresses[0];
   if (!chosen) throw new Error('This address is not publicly accessible.');
+  const timeout = Math.min(10000, deadline - Date.now());
+  if (timeout <= 0) throw new Error('Request timed out.');
   return new Promise((resolve, reject) => {
     const request = (url.protocol === 'https:' ? https : http).get(
       url,
@@ -72,10 +79,12 @@ async function download(
         ) {
           response.resume();
           try {
-            download(new URL(response.headers.location, url).toString(), redirects + 1, mode).then(
-              resolve,
-              reject,
-            );
+            download(
+              new URL(response.headers.location, url).toString(),
+              redirects + 1,
+              mode,
+              deadline,
+            ).then(resolve, reject);
           } catch {
             reject(new Error('Invalid redirect.'));
           }
@@ -114,7 +123,7 @@ async function download(
         response.on('error', reject);
       },
     );
-    const timer = setTimeout(() => request.destroy(new Error('Request timed out.')), 10000);
+    const timer = setTimeout(() => request.destroy(new Error('Request timed out.')), timeout);
     request.on('close', () => clearTimeout(timer));
     request.on('error', reject);
   });
@@ -123,6 +132,6 @@ export async function fetchArticleImage(url: string) {
   return download(url, 0, 'image');
 }
 
-export async function downloadFeed(url: string) {
-  return download(url);
+export async function downloadFeed(url: string, deadline?: number) {
+  return download(url, 0, 'feed', deadline);
 }

@@ -1,46 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool } from 'pg';
 import { isRefreshDue, type RefreshCandidate } from '@/lib/application/refresh-due-sources';
 import { fetchFeed } from '@/lib/infrastructure/publisher-feeds';
 import { postgresPool } from '@/lib/infrastructure/postgres/database';
 import { persistFeedRefresh } from '@/lib/infrastructure/postgres/persistence/feed-refresh';
 import { recordRefreshFailure } from '@/lib/infrastructure/postgres/refresh-failure-store.mjs';
+import { withUserTransaction } from '@/lib/infrastructure/postgres/transaction';
 
 export const maxDuration = 60;
 
 const leaseDurationMs = 90_000;
-const runBudgetMs = 45_000;
+const claimBudgetMs = 30_000;
+const fetchBudgetMs = 15_000;
 const sourceConcurrency = 4;
 const accountConcurrency = 2;
+const nextEligibilityCheckMs = 15 * 60_000;
+const failureRetryMs = 30 * 60_000;
 
 type DueSource = { id: string; url: string; lease_token: string };
-type Subscriber = RefreshCandidate & { user_id: string };
+type Subscriber = Pick<RefreshCandidate, 'id' | 'last_refreshed_at' | 'channel_metadata'> & {
+  user_id: string;
+};
 
 function authorized(request: Request) {
   const secret = process.env['CRON_SECRET'];
   return Boolean(secret && request.headers.get('authorization') === `Bearer ${secret}`);
-}
-
-async function withAccount<T>(
-  pool: Pool,
-  userId: string,
-  work: (client: PoolClient) => Promise<T>,
-) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('SET LOCAL ROLE authenticated');
-    await client.query("SELECT set_config('feeds.user_id', $1, true)", [userId]);
-    const result = await work(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 async function claimDueSources(pool: Pool, limit: number): Promise<DueSource[]> {
@@ -79,7 +64,7 @@ async function releaseSource(pool: Pool, source: DueSource, delayMs: number, che
 
 async function subscribersFor(pool: Pool, sourceId: string) {
   const result = await pool.query<Subscriber>(
-    `SELECT f.id, f.user_id, f.url, f.last_refreshed_at, f.refresh_failed_at, f.channel_metadata
+    `SELECT f.id, f.user_id, f.last_refreshed_at, f.channel_metadata
      FROM public.feeds f WHERE f.source_id = $1 ORDER BY f.user_id, f.id`,
     [sourceId],
   );
@@ -90,7 +75,7 @@ async function deliver(
   pool: Pool,
   subscribers: Subscriber[],
   feed: Awaited<ReturnType<typeof fetchFeed>>,
-  checkedAt: string,
+  checkStartedAt: Date,
 ) {
   let next = 0;
   let delivered = 0;
@@ -100,8 +85,14 @@ async function deliver(
       const subscriber = subscribers[next++];
       if (!subscriber) continue;
       try {
-        await withAccount(pool, subscriber.user_id, (client) =>
-          persistFeedRefresh(client, subscriber.user_id, subscriber.id, feed, checkedAt),
+        await withUserTransaction(pool, subscriber.user_id, (client) =>
+          persistFeedRefresh(
+            client,
+            subscriber.user_id,
+            subscriber.id,
+            feed,
+            checkStartedAt.toISOString(),
+          ),
         );
         delivered++;
       } catch (error) {
@@ -111,8 +102,8 @@ async function deliver(
           subscriber.user_id,
           subscriber.id,
           error,
-          new Date(),
-        ).catch(() => {});
+          checkStartedAt,
+        ).catch(() => console.error('[feed-refresh] Could not record a delivery failure.'));
       }
     }
   };
@@ -129,49 +120,69 @@ export async function POST(request: Request) {
 
   const pool = postgresPool();
   const startedAt = Date.now();
-  let sources: DueSource[];
-  try {
-    sources = await claimDueSources(pool, sourceConcurrency);
-  } catch {
-    return NextResponse.json({ error: 'Could not claim due sources.' }, { status: 500 });
-  }
-
-  let next = 0;
+  let claimed = 0;
   let checked = 0;
+  let notDue = 0;
   let delivered = 0;
   let failed = 0;
-  const worker = async () => {
-    while (next < sources.length && Date.now() - startedAt < runBudgetMs) {
-      const source = sources[next++];
-      if (!source) continue;
-      const dueSubscribers = (await subscribersFor(pool, source.id)).filter((subscriber) =>
-        isRefreshDue(subscriber),
-      );
-      if (!dueSubscribers.length) {
-        await releaseSource(pool, source, 15 * 60_000, false);
-        continue;
-      }
-      try {
-        const feed = await fetchFeed(source.url);
-        const result = await deliver(pool, dueSubscribers, feed, new Date().toISOString());
-        checked++;
-        delivered += result.delivered;
-        failed += result.failed;
-        await releaseSource(pool, source, result.failed ? 30 * 60_000 : 60 * 60_000, true);
-      } catch (error) {
-        failed += dueSubscribers.length;
-        await Promise.all(
-          dueSubscribers.map((subscriber) =>
-            recordRefreshFailure(pool, subscriber.user_id, subscriber.id, error, new Date()).catch(
-              () => {},
-            ),
-          ),
-        );
-        await releaseSource(pool, source, 30 * 60_000, true);
-      }
+  const refreshSource = async (source: DueSource) => {
+    const dueSubscribers = (await subscribersFor(pool, source.id)).filter((subscriber) =>
+      isRefreshDue(subscriber),
+    );
+    if (!dueSubscribers.length) {
+      notDue++;
+      await releaseSource(pool, source, nextEligibilityCheckMs, false);
+      return;
     }
+
+    checked++;
+    const checkStartedAt = new Date();
+    let feed: Awaited<ReturnType<typeof fetchFeed>>;
+    try {
+      feed = await fetchFeed(source.url, checkStartedAt.getTime() + fetchBudgetMs);
+    } catch (error) {
+      failed += dueSubscribers.length;
+      for (const subscriber of dueSubscribers) {
+        await recordRefreshFailure(
+          pool,
+          subscriber.user_id,
+          subscriber.id,
+          error,
+          checkStartedAt,
+        ).catch(() => console.error('[feed-refresh] Could not record a publisher failure.'));
+      }
+      await releaseSource(pool, source, failureRetryMs, true);
+      return;
+    }
+    const result = await deliver(pool, dueSubscribers, feed, checkStartedAt);
+    delivered += result.delivered;
+    failed += result.failed;
+    await releaseSource(
+      pool,
+      source,
+      result.failed ? failureRetryMs : nextEligibilityCheckMs,
+      true,
+    );
   };
-  await Promise.all(Array.from({ length: Math.min(sourceConcurrency, sources.length) }, worker));
-  console.info(`[feed-refresh] checked=${checked} delivered=${delivered} failed=${failed}`);
-  return NextResponse.json({ ok: true, claimed: sources.length, checked, delivered, failed });
+
+  try {
+    while (Date.now() - startedAt < claimBudgetMs) {
+      const sources = await claimDueSources(pool, sourceConcurrency);
+      if (!sources.length) break;
+      claimed += sources.length;
+      const results = await Promise.allSettled(sources.map(refreshSource));
+      if (results.some((result) => result.status === 'rejected'))
+        throw new Error('Could not complete the refresh batch.');
+    }
+  } catch {
+    console.error(
+      `[feed-refresh] Batch failed: claimed=${claimed} checked=${checked} notDue=${notDue} delivered=${delivered} failed=${failed} durationMs=${Date.now() - startedAt}`,
+    );
+    return NextResponse.json({ error: 'Could not complete scheduled refresh.' }, { status: 500 });
+  }
+  const durationMs = Date.now() - startedAt;
+  console.info(
+    `[feed-refresh] claimed=${claimed} checked=${checked} notDue=${notDue} delivered=${delivered} failed=${failed} durationMs=${durationMs}`,
+  );
+  return NextResponse.json({ ok: true, claimed, checked, notDue, delivered, failed, durationMs });
 }

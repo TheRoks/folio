@@ -29,6 +29,7 @@ export async function ReaderLayoutContent({ children }: { children: ReactNode })
         initialPreferences={bootstrap.preferences}
         initialListing={bootstrap.listing}
         initialListingKey={bootstrap.listingKey}
+        refreshRevision={bootstrap.refreshRevision}
         initialTimeZone={bootstrap.timeZone}
         defaultView={bootstrap.defaultView}
       >
