@@ -55,6 +55,7 @@ export const ReaderSidebarPrimaryNav = memo(function ReaderSidebarPrimaryNav({
         href="/read-later"
         label="Read later"
         icon={<Bookmark size={17} />}
+        unread={listing?.savedUnreadTotal ?? 0}
         active={view.type === 'saved'}
         busy={busy}
         markReadNav={markReadNav}

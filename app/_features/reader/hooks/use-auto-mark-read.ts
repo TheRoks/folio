@@ -80,10 +80,12 @@ export function useAutoMarkRead({
                   count.count - changed.filter((item) => item.feed_id === count.feed_id).length,
                 ),
               }));
+              const changedSaved = changed.filter((item) => item.is_saved).length;
               return {
                 ...current,
                 counts,
                 todayUnreadTotal: Math.max(0, current.todayUnreadTotal - changedToday),
+                savedUnreadTotal: Math.max(0, current.savedUnreadTotal - changedSaved),
                 articles: current.articles.map((item) =>
                   batch.includes(item.id) ? { ...item, is_read: true } : item,
                 ),

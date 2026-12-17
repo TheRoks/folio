@@ -51,6 +51,10 @@ export async function getArticleList(
       'SELECT count(*)::int AS count FROM articles WHERE user_id=$1 AND NOT is_read AND published_at >= $2::timestamptz',
       [userId, todaySince],
     );
+    const savedUnreadResult = await client.query(
+      'SELECT count(*)::int AS count FROM articles WHERE user_id=$1 AND is_saved AND NOT is_read',
+      [userId],
+    );
 
     const pageConditions = [...conditions];
     const pageArgs = [...args];
@@ -92,6 +96,7 @@ export async function getArticleList(
       total: Number(totalResult.rows[0]?.count ?? 0),
       counts: countResult.rows as { feed_id: string; count: number }[],
       todayUnreadTotal: Number(todayUnreadResult.rows[0]?.count ?? 0),
+      savedUnreadTotal: Number(savedUnreadResult.rows[0]?.count ?? 0),
       nextCursor: hasMore ? (articles[articles.length - 1]?.id ?? null) : null,
     };
   });
