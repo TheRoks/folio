@@ -92,6 +92,7 @@ export function ReaderListHeader({
           selectedFeed={selectedFeed}
           selectedFolder={selectedFolder}
           folders={folders}
+          busy={busy}
           refreshingFeed={refreshingFeed}
           refreshFeed={refreshFeed}
           action={action}

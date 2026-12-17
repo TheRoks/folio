@@ -8,6 +8,7 @@ export function ReaderListManagePanel({
   selectedFeed,
   selectedFolder,
   folders,
+  busy,
   refreshingFeed,
   refreshFeed,
   action,
@@ -17,6 +18,7 @@ export function ReaderListManagePanel({
   selectedFeed?: SubscriptionSummary | undefined;
   selectedFolder?: Data['folders'][number] | undefined;
   folders: Data['folders'];
+  busy: boolean;
   refreshingFeed: string | null;
   refreshFeed(feed: SubscriptionSummary): void;
   action(body: object): Promise<boolean>;
@@ -54,9 +56,10 @@ export function ReaderListManagePanel({
             </select>
           </label>
           <button
-            onClick={() => {
-              if (confirm('Unfollow this source and delete its articles?')) {
-                void action({ action: 'deleteFeed', id: selectedFeed.id });
+            disabled={busy}
+            onClick={async () => {
+              if (!confirm('Unfollow this source and delete its articles?')) return;
+              if (await action({ action: 'deleteFeed', id: selectedFeed.id })) {
                 navigate({ type: 'all' });
               }
             }}

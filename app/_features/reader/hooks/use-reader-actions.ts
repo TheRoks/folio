@@ -41,7 +41,7 @@ export function useReaderActions({
   onMutation,
   refresh,
 }: UseReaderActionsOptions) {
-  const [busy, setBusy] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState(0);
   const [error, setError] = useState('');
   const [refreshingFeed, setRefreshingFeed] = useState<string | null>(null);
   const [failedRefresh, setFailedRefresh] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function useReaderActions({
     async (endpoint: string, body: object) => {
       setError('');
       setFailedRefresh(null);
-      setBusy(true);
+      setPendingRequests((count) => count + 1);
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -82,7 +82,7 @@ export function useReaderActions({
         setError(reason instanceof Error ? reason.message : 'Something went wrong.');
         return false;
       } finally {
-        setBusy(false);
+        setPendingRequests((count) => count - 1);
       }
     },
     [onMutation, refresh],
@@ -173,7 +173,7 @@ export function useReaderActions({
   const markLoaded = useCallback(async () => {
     const ids = filtered.filter((item) => !item.is_read).map((item) => item.id);
     if (!ids.length) return;
-    setBusy(true);
+    setPendingRequests((count) => count + 1);
     setError('');
     try {
       for (let index = 0; index < ids.length; index += 100) {
@@ -192,7 +192,7 @@ export function useReaderActions({
       onMutation();
       refresh();
     } finally {
-      setBusy(false);
+      setPendingRequests((count) => count - 1);
     }
   }, [filtered, onMutation, refresh]);
 
@@ -219,7 +219,7 @@ export function useReaderActions({
 
   return {
     action,
-    busy,
+    busy: pendingRequests > 0,
     call,
     clearError,
     error,

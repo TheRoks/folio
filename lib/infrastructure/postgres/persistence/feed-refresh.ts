@@ -85,7 +85,8 @@ export async function createSubscriptionWithInitialRefresh(
   const inserted = await client.query<{ id: string }>(
     `INSERT INTO public.feeds
      (user_id,url,title,site_url,description,channel_metadata,items_truncated)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT (user_id,url) DO NOTHING RETURNING id`,
     [
       userId,
       url,
@@ -97,7 +98,7 @@ export async function createSubscriptionWithInitialRefresh(
     ],
   );
   const subscription = inserted.rows[0];
-  if (!subscription) throw new Error('Could not add this source.');
+  if (!subscription) throw new Error('You already follow this source.');
   await persistFeedRefresh(client, userId, subscription.id, feed, refreshedAt);
   return subscription.id;
 }
