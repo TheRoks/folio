@@ -17,6 +17,7 @@ export function AddSourceDialog({ busy, error, onAdd, onClose, onAdded }: AddSou
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     if (await onAdd(url)) {
       setUrl('');
       onClose();

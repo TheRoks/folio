@@ -28,15 +28,9 @@ export function createPostgresFeedIngestionStore(
       return normalizeSubscriptionUrl((data as { url: string }).url);
     },
     async addSubscriptionAndRefresh(url, feed, refreshedAt) {
-      try {
-        return await withUserTransaction(postgresPool(), userId, (client) =>
-          createSubscriptionWithInitialRefresh(client, userId, url, feed, refreshedAt),
-        );
-      } catch (error) {
-        if (error && typeof error === 'object' && Reflect.get(error, 'code') === '23505')
-          throw new Error('You already follow this source.');
-        throw error;
-      }
+      return withUserTransaction(postgresPool(), userId, (client) =>
+        createSubscriptionWithInitialRefresh(client, userId, url, feed, refreshedAt),
+      );
     },
     async persistRefresh(subscriptionId, feed, refreshedAt) {
       await withUserTransaction(postgresPool(), userId, (client) =>

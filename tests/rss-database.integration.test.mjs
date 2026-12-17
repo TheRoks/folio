@@ -108,10 +108,9 @@ const dbModule = load('../lib/infrastructure/postgres/database.ts', {
 });
 let currentFeed;
 let feedError;
+const userDatabase = async () => ({ user: { id: owner }, db: dbModule.postgresDatabase(owner) });
 const route = load('../app/api/feeds/route.ts', {
-  '@/lib/infrastructure/auth/user-database': {
-    userDatabase: async () => ({ user: { id: owner }, db: dbModule.postgresDatabase(owner) }),
-  },
+  '@/lib/infrastructure/auth/user-database': { userDatabase },
   '@/lib/infrastructure/auth/server': { configured: () => true },
   '@/lib/infrastructure/publisher-feeds': {
     fetchFeed: async () => {
@@ -124,6 +123,14 @@ const route = load('../app/api/feeds/route.ts', {
   '@/lib/application/refresh-errors.mjs': refreshStatus,
   '@/lib/application/feed-ingestion': feedIngestion,
   '@/lib/infrastructure/postgres/refresh-failure-store.mjs': refreshFailureStore,
+});
+const actionsRoute = load('../app/api/actions/route.ts', {
+  '@/lib/infrastructure/auth/user-database': { userDatabase },
+  '@/lib/infrastructure/postgres/stores/reader-action-store': load(
+    '../lib/infrastructure/postgres/stores/reader-action-store.ts',
+    { 'server-only': {} },
+  ),
+  '@/lib/application/reader-actions': load('../lib/application/reader-actions.ts', {}),
 });
 const listRoute = load('../app/api/articles/route.ts', {
   '@/lib/infrastructure/publisher-feeds/article-image': imageUtils,
@@ -427,8 +434,40 @@ test('real PostgreSQL: empty subscription, both refresh paths, metadata and two-
       ).rows[0].refresh_error_code,
       null,
     );
+    const url = 'https://example.com/rss';
+    const duplicate = await call({ url: `${url}#latest` });
+    assert.equal(duplicate.status, 400);
+    assert.equal((await duplicate.json()).error, 'You already follow this source.');
+
+    await asUser(other, (c) =>
+      c.query('INSERT INTO feeds(user_id,url,title) VALUES($1,$2,$3)', [other, url, 'Other title']),
+    );
+    const removed = await actionsRoute.POST(
+      new Request('http://localhost/api/actions', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'deleteFeed', id: feed.id }),
+      }),
+    );
+    assert.equal(removed.status, 200);
+    assert.equal((await call({ url })).status, 200);
+    const restored = await asUser(owner, (c) =>
+      c.query('SELECT f.id,a.title FROM feeds f JOIN articles a ON a.feed_id=f.id WHERE f.url=$1', [
+        url,
+      ]),
+    );
+    assert.equal(restored.rowCount, 1);
+    assert.notEqual(restored.rows[0].id, feed.id);
+    assert.equal(restored.rows[0].title, 'Changed');
+    assert.equal(
+      (await asUser(other, (c) => c.query('SELECT title FROM feeds WHERE url=$1', [url]))).rows[0]
+        .title,
+      'Other title',
+    );
   } finally {
-    await asUser(other, (c) => c.query('DELETE FROM reader_preferences WHERE user_id=$1', [other]));
+    await asUser(other, async (c) => {
+      await c.query('DELETE FROM reader_preferences WHERE user_id=$1', [other]);
+      await c.query('DELETE FROM feeds WHERE user_id=$1', [other]);
+    });
     await asUser(owner, async (c) => {
       await c.query('DELETE FROM reader_preferences WHERE user_id=$1', [owner]);
       await c.query('DELETE FROM board_articles WHERE user_id=$1', [owner]);
